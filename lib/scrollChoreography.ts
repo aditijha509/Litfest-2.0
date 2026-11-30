@@ -7,6 +7,10 @@ export interface PortalFocalPoint {
   originYPercent: number;
 }
 
+export const ALOHOMORA_DESKTOP_SRC = '/assets/aistudio/Frame_2__1__bb53901e.png';
+export const ALOHOMORA_MOBILE_SRC =
+  '/assets/aistudio/Enchanted_Alohomora_Gothic_Blueprint_a0fc4e16.png';
+
 /**
  * Exact hollow center of the middle "O" in ALOHOMORA inside
  * /assets/aistudio/Frame_2__1__bb53901e.png (1920x1080):
@@ -15,6 +19,16 @@ export interface PortalFocalPoint {
 export const ALOHOMORA_O_FOCAL: PortalFocalPoint = {
   originXPercent: 49.43,
   originYPercent: 48.52,
+};
+
+/**
+ * Exact hollow center of the middle "O" in ALOHOMORA inside
+ * /assets/aistudio/Enchanted_Alohomora_Gothic_Blueprint_a0fc4e16.png (937x1678):
+ * measured center x = 463px (49.41%), y = 805px (47.97%).
+ */
+export const ALOHOMORA_MOBILE_O_FOCAL: PortalFocalPoint = {
+  originXPercent: 49.41,
+  originYPercent: 47.97,
 };
 
 export interface ScrollStageValues {
@@ -50,9 +64,13 @@ export interface ScrollStageValues {
 }
 
 export interface PortalFrameLayout {
-  mode: 'landscape-cover' | 'portrait-framed';
+  mode: 'landscape-cover' | 'portrait-blueprint';
+  imageSrc: string;
+  focalPoint: PortalFocalPoint;
   widthPx: number;
   heightPx: number;
+  /** True only when a tall phone viewport exceeds the portrait image height */
+  needsVerticalFeather: boolean;
   /** Maximum scale needed to plunge fully through the hollow core of the O */
   maxZoomScale: number;
 }
@@ -90,11 +108,11 @@ export function easeInOutSine(t: number): number {
 }
 
 /**
- * Computes responsive dimensions for the 16:9 ALOHOMORA portal stage so that:
- * - On desktop/landscape, it fills 100% of the viewport edge-to-edge (cover).
- * - On mobile portrait, the full word "ALOHOMORA" (~55.5% of the 1920px image)
- *   remains cleanly visible inside ~92% of the mobile width without clipping,
- *   while keeping transformOrigin locked to the middle "O".
+ * Computes responsive dimensions and artwork selection for the ALOHOMORA portal:
+ * - On desktop/landscape: uses the 16:9 desktop tapestry full-bleed (cover).
+ * - On portrait mobile: uses the dedicated 937x1678 vertical mobile blueprint
+ *   fitted to 100% of viewport width so ALOHOMORA is never clipped horizontally
+ *   on narrow or tall phones, while locking transformOrigin to the middle "O".
  */
 export function computePortalFrameLayout(
   viewportWidth: number,
@@ -102,31 +120,35 @@ export function computePortalFrameLayout(
 ): PortalFrameLayout {
   const safeW = Math.max(320, viewportWidth);
   const safeH = Math.max(480, viewportHeight);
-  const imageAspect = 1920 / 1080;
+  const desktopAspect = 1920 / 1080;
+  const mobileAspect = 937 / 1678;
   const viewportAspect = safeW / safeH;
 
-  if (viewportAspect >= 1.05) {
-    // Full-bleed cover
-    const coverWidth = Math.max(safeW, safeH * imageAspect);
-    const coverHeight = coverWidth / imageAspect;
+  if (viewportAspect >= 1.0) {
+    const coverWidth = Math.max(safeW, safeH * desktopAspect);
+    const coverHeight = coverWidth / desktopAspect;
     return {
       mode: 'landscape-cover',
+      imageSrc: ALOHOMORA_DESKTOP_SRC,
+      focalPoint: ALOHOMORA_O_FOCAL,
       widthPx: Math.round(coverWidth),
       heightPx: Math.round(coverHeight),
+      needsVerticalFeather: false,
       maxZoomScale: 24,
     };
   }
 
-  // Portrait mobile: ALOHOMORA spans ~56% of image width.
-  // Make the artwork ~1.48x viewport width so the word spans ~83% of the screen
-  // with generous margins on both left and right edges on 320px-430px phones.
-  const framedWidth = Math.round(safeW * 1.48);
-  const framedHeight = Math.round(framedWidth / imageAspect);
+  // Portrait mobile: fit exact viewport width so full-width ALOHOMORA never clips left/right
+  const fittedWidth = Math.round(safeW);
+  const fittedHeight = Math.round(fittedWidth / mobileAspect);
   return {
-    mode: 'portrait-framed',
-    widthPx: framedWidth,
-    heightPx: framedHeight,
-    maxZoomScale: 30,
+    mode: 'portrait-blueprint',
+    imageSrc: ALOHOMORA_MOBILE_SRC,
+    focalPoint: ALOHOMORA_MOBILE_O_FOCAL,
+    widthPx: fittedWidth,
+    heightPx: fittedHeight,
+    needsVerticalFeather: fittedHeight < safeH,
+    maxZoomScale: 26,
   };
 }
 

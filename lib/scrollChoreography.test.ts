@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ALOHOMORA_DESKTOP_SRC,
+  ALOHOMORA_MOBILE_O_FOCAL,
+  ALOHOMORA_MOBILE_SRC,
   ALOHOMORA_O_FOCAL,
   CHAPTER_SCROLL_TARGETS,
   computeNormalizedScrollProgress,
@@ -10,30 +13,31 @@ import {
   evaluateStormLightning,
 } from './scrollChoreography';
 
-test('ALOHOMORA focal point targets the exact center aperture of the middle O', () => {
+test('ALOHOMORA focal points target the exact center aperture of the middle O on desktop and mobile', () => {
   assert.ok(ALOHOMORA_O_FOCAL.originXPercent > 48 && ALOHOMORA_O_FOCAL.originXPercent < 51);
   assert.ok(ALOHOMORA_O_FOCAL.originYPercent > 47 && ALOHOMORA_O_FOCAL.originYPercent < 50);
+  assert.ok(ALOHOMORA_MOBILE_O_FOCAL.originXPercent > 48 && ALOHOMORA_MOBILE_O_FOCAL.originXPercent < 51);
+  assert.ok(ALOHOMORA_MOBILE_O_FOCAL.originYPercent > 46 && ALOHOMORA_MOBILE_O_FOCAL.originYPercent < 50);
 });
 
-test('desktop landscape uses full-bleed cover while portrait mobile frames ALOHOMORA with safe side margins', () => {
+test('desktop uses landscape tapestry cover while portrait mobile uses dedicated vertical blueprint at exact viewport width', () => {
   const desktop = computePortalFrameLayout(1440, 900);
   assert.equal(desktop.mode, 'landscape-cover');
+  assert.equal(desktop.imageSrc, ALOHOMORA_DESKTOP_SRC);
   assert.ok(desktop.widthPx >= 1440);
   assert.ok(desktop.heightPx >= 900);
 
-  for (const mobileW of [360, 390, 430]) {
-    const mobile = computePortalFrameLayout(mobileW, 844);
-    assert.equal(mobile.mode, 'portrait-framed');
-    // 56% of framedWidth should sit well inside mobileW with >= 14% total breathing room
-    const visibleWordWidth = mobile.widthPx * 0.56;
-    assert.ok(
-      visibleWordWidth <= mobileW * 0.86,
-      `Expected word width <= ${mobileW * 0.86}px on ${mobileW}px screen, got ${visibleWordWidth}`,
-    );
-    assert.ok(
-      visibleWordWidth >= mobileW * 0.72,
-      `Expected readable word width >= ${mobileW * 0.72}px, got ${visibleWordWidth}`,
-    );
+  for (const [mobileW, mobileH] of [
+    [360, 740],
+    [375, 667],
+    [390, 844],
+    [430, 932],
+  ]) {
+    const mobile = computePortalFrameLayout(mobileW, mobileH);
+    assert.equal(mobile.mode, 'portrait-blueprint');
+    assert.equal(mobile.imageSrc, ALOHOMORA_MOBILE_SRC);
+    assert.equal(mobile.widthPx, mobileW);
+    assert.equal(mobile.focalPoint, ALOHOMORA_MOBILE_O_FOCAL);
   }
 });
 

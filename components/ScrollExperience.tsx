@@ -14,7 +14,6 @@ import ElysiumTitle from '@/components/ElysiumTitle';
 import TopNavBar from '@/components/TopNavBar';
 import { GothicAmbienceEngine } from '@/lib/ambientAudio';
 import {
-  ALOHOMORA_O_FOCAL,
   CHAPTER_SCROLL_TARGETS,
   computeNormalizedScrollProgress,
   computePortalFrameLayout,
@@ -578,17 +577,17 @@ export default function ScrollExperience() {
           {/* LAYER 2: ALOHOMORA Portal zooming precisely into the center of the middle "O" */}
           <div
             ref={alohomoraContainerRef}
-            className="absolute inset-0 z-15 flex items-center justify-center overflow-hidden bg-[#071618]"
+            className="absolute inset-0 z-15 flex items-center justify-center overflow-hidden bg-[#061517]"
             style={{ opacity: 1 }}
           >
-            {/* Pure dark emerald atmospheric gradient behind framed portrait centerpiece (no duplicate plaque seam) */}
-            {portalLayout.mode === 'portrait-framed' && (
+            {/* Subtle matching emerald atmosphere only visible if tall phone exceeds 9:16 height */}
+            {portalLayout.needsVerticalFeather && (
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0"
                 style={{
                   background:
-                    'radial-gradient(ellipse at 50% 50%, rgba(16, 46, 48, 0.55) 0%, rgba(6, 20, 22, 0.94) 58%, #040d0e 100%)',
+                    'radial-gradient(ellipse at 50% 50%, rgba(16, 46, 48, 0.45) 0%, #061517 65%, #040d0e 100%)',
                 }}
               />
             )}
@@ -599,19 +598,20 @@ export default function ScrollExperience() {
               style={{
                 width: `${portalLayout.widthPx}px`,
                 height: `${portalLayout.heightPx}px`,
-                transformOrigin: `${ALOHOMORA_O_FOCAL.originXPercent}% ${ALOHOMORA_O_FOCAL.originYPercent}%`,
-                ...(portalLayout.mode === 'portrait-framed'
+                transformOrigin: `${portalLayout.focalPoint.originXPercent}% ${portalLayout.focalPoint.originYPercent}%`,
+                ...(portalLayout.needsVerticalFeather
                   ? {
                       maskImage:
-                        'linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)',
+                        'linear-gradient(to bottom, transparent 0%, black 7%, black 93%, transparent 100%)',
                       WebkitMaskImage:
-                        'linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)',
+                        'linear-gradient(to bottom, transparent 0%, black 7%, black 93%, transparent 100%)',
                     }
                   : {}),
               }}
             >
               <Image
-                src="/assets/aistudio/Frame_2__1__bb53901e.png"
+                key={portalLayout.imageSrc}
+                src={portalLayout.imageSrc}
                 alt="Alohomora engraved gothic plaque surrounded by Literary Club arcane crests"
                 fill
                 priority
