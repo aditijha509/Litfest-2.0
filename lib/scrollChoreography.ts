@@ -117,16 +117,33 @@ export function computePortalFrameLayout(
     };
   }
 
-  // Portrait mobile: ALOHOMORA spans ~55.5% of image width.
-  // Make the artwork ~1.66x viewport width so the word spans ~92% of the screen.
-  const framedWidth = Math.round(safeW * 1.66);
+  // Portrait mobile: ALOHOMORA spans ~56% of image width.
+  // Make the artwork ~1.48x viewport width so the word spans ~83% of the screen
+  // with generous margins on both left and right edges on 320px-430px phones.
+  const framedWidth = Math.round(safeW * 1.48);
   const framedHeight = Math.round(framedWidth / imageAspect);
   return {
     mode: 'portrait-framed',
     widthPx: framedWidth,
     heightPx: framedHeight,
-    maxZoomScale: 28,
+    maxZoomScale: 30,
   };
+}
+
+/**
+ * Maps raw window scrollY + document/runway metrics into a clean [0, 1] progress,
+ * snapping within 2px of the top or bottom bounds so mobile momentum / rubber-band
+ * scroll-back always settles cleanly at exact 0 (scale 1) or exact 1.
+ */
+export function computeNormalizedScrollProgress(
+  scrollY: number,
+  runwayHeight: number,
+  viewportHeight: number,
+): number {
+  const maxScroll = Math.max(1, runwayHeight - viewportHeight);
+  if (scrollY <= 2) return 0;
+  if (scrollY >= maxScroll - 2) return 1;
+  return clamp01(scrollY / maxScroll);
 }
 
 /**

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ALOHOMORA_O_FOCAL,
   CHAPTER_SCROLL_TARGETS,
+  computeNormalizedScrollProgress,
   computePortalFrameLayout,
   evaluateLetterEmergence,
   evaluateScrollChoreography,
@@ -14,18 +15,34 @@ test('ALOHOMORA focal point targets the exact center aperture of the middle O', 
   assert.ok(ALOHOMORA_O_FOCAL.originYPercent > 47 && ALOHOMORA_O_FOCAL.originYPercent < 50);
 });
 
-test('desktop landscape uses full-bleed cover while portrait mobile frames ALOHOMORA cleanly', () => {
+test('desktop landscape uses full-bleed cover while portrait mobile frames ALOHOMORA with safe side margins', () => {
   const desktop = computePortalFrameLayout(1440, 900);
   assert.equal(desktop.mode, 'landscape-cover');
   assert.ok(desktop.widthPx >= 1440);
   assert.ok(desktop.heightPx >= 900);
 
-  const mobile = computePortalFrameLayout(390, 844);
-  assert.equal(mobile.mode, 'portrait-framed');
-  // 55.5% of framedWidth should fit cleanly inside 390px viewport
-  const visibleWordWidth = mobile.widthPx * 0.555;
-  assert.ok(visibleWordWidth <= 385, `Expected word width <= 385px, got ${visibleWordWidth}`);
-  assert.ok(visibleWordWidth >= 320, `Expected readable word width >= 320px, got ${visibleWordWidth}`);
+  for (const mobileW of [360, 390, 430]) {
+    const mobile = computePortalFrameLayout(mobileW, 844);
+    assert.equal(mobile.mode, 'portrait-framed');
+    // 56% of framedWidth should sit well inside mobileW with >= 14% total breathing room
+    const visibleWordWidth = mobile.widthPx * 0.56;
+    assert.ok(
+      visibleWordWidth <= mobileW * 0.86,
+      `Expected word width <= ${mobileW * 0.86}px on ${mobileW}px screen, got ${visibleWordWidth}`,
+    );
+    assert.ok(
+      visibleWordWidth >= mobileW * 0.72,
+      `Expected readable word width >= ${mobileW * 0.72}px, got ${visibleWordWidth}`,
+    );
+  }
+});
+
+test('scroll normalization snaps mobile rubber-band overscroll cleanly to exact 0 and 1', () => {
+  assert.equal(computeNormalizedScrollProgress(-24, 3000, 800), 0);
+  assert.equal(computeNormalizedScrollProgress(1.5, 3000, 800), 0);
+  assert.equal(computeNormalizedScrollProgress(2199, 3000, 800), 1);
+  assert.equal(computeNormalizedScrollProgress(2300, 3000, 800), 1);
+  assert.ok(Math.abs(computeNormalizedScrollProgress(1100, 3000, 800) - 0.5) < 0.001);
 });
 
 test('scroll choreography progresses monotonically through Alohomora -> O Zoom -> Castle -> Elysium', () => {

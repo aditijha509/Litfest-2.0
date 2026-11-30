@@ -27,17 +27,17 @@ export default function TopNavBar({
 }: TopNavBarProps) {
   return (
     <header
-      className="fixed inset-x-0 top-0 z-40 h-14 px-4 sm:px-8 flex items-center justify-between gap-4 sm:gap-8"
+      className="fixed inset-x-0 top-0 z-40 h-14 px-3 sm:px-8 flex items-center justify-between gap-2 sm:gap-8"
       style={{
         background:
-          'linear-gradient(to bottom, rgba(4, 13, 14, 0.86) 0%, rgba(4, 13, 14, 0.42) 68%, rgba(4, 13, 14, 0) 100%)',
+          'linear-gradient(to bottom, rgba(4, 13, 14, 0.88) 0%, rgba(4, 13, 14, 0.44) 68%, rgba(4, 13, 14, 0) 100%)',
       }}
     >
       {/* Zone 1: Single-line Brand Wordmark */}
       <button
         type="button"
         onClick={() => onJumpToChapter('alohomora')}
-        className="flex items-center gap-2.5 min-h-[44px] text-left text-[#e6f0ef] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
+        className="flex items-center gap-2 min-h-[44px] text-left text-[#e6f0ef] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
         aria-label="Return to Literary Club top"
       >
         <Image
@@ -48,7 +48,7 @@ export default function TopNavBar({
           referrerPolicy="no-referrer"
           className="h-6 w-auto object-contain shrink-0"
         />
-        <span className="font-[family-name:var(--font-medieval)] text-base sm:text-lg tracking-wider whitespace-nowrap shrink-0">
+        <span className="font-[family-name:var(--font-medieval)] text-sm sm:text-lg tracking-wider whitespace-nowrap shrink-0">
           Literary Club
         </span>
       </button>
@@ -85,13 +85,13 @@ export default function TopNavBar({
       </nav>
 
       {/* Zone 3: Primary Action & Quiet Audio/Intro Controls */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onToggleSound}
           aria-label={soundEnabled ? 'Mute storm ambience' : 'Enable storm ambience'}
           aria-pressed={soundEnabled}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-2.5 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wide text-[#b7cfce] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[40px] sm:min-w-[44px] px-1.5 sm:px-2.5 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wide text-[#b7cfce] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
         >
           {soundEnabled ? (
             <Volume2 className="h-4 w-4 text-[#9cd1cd]" aria-hidden="true" />
@@ -107,7 +107,7 @@ export default function TopNavBar({
           type="button"
           onClick={onReplayIntro}
           aria-label="Replay intro animation"
-          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-2.5 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wide text-[#b7cfce] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[40px] sm:min-w-[44px] px-1.5 sm:px-2.5 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wide text-[#b7cfce] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7fb3b0] rounded whitespace-nowrap shrink-0 cursor-pointer"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">Replay</span>
@@ -120,9 +120,14 @@ export default function TopNavBar({
               activeChapter === 'elysium' ? 'alohomora' : 'elysium',
             )
           }
-          className="inline-flex items-center justify-center min-h-[44px] px-3.5 sm:px-4 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wider text-[#eaf5f4] bg-[#122e30]/90 hover:bg-[#1a4144] border border-[#5f8d8c]/45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wider text-[#eaf5f4] bg-[#122e30]/90 hover:bg-[#1a4144] border border-[#5f8d8c]/45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
         >
-          {activeChapter === 'elysium' ? 'Back to Top' : 'Skip to Elysium'}
+          <span className="sm:hidden">
+            {activeChapter === 'elysium' ? 'Top' : 'Elysium'}
+          </span>
+          <span className="hidden sm:inline">
+            {activeChapter === 'elysium' ? 'Back to Top' : 'Skip to Elysium'}
+          </span>
         </button>
       </div>
     </header>

@@ -16,6 +16,7 @@ import { GothicAmbienceEngine } from '@/lib/ambientAudio';
 import {
   ALOHOMORA_O_FOCAL,
   CHAPTER_SCROLL_TARGETS,
+  computeNormalizedScrollProgress,
   computePortalFrameLayout,
   evaluateLetterEmergence,
   evaluateScrollChoreography,
@@ -326,22 +327,42 @@ export default function ScrollExperience() {
     [],
   );
 
+  const syncScrollFromViewport = useCallback(() => {
+    const runway = runwayRef.current;
+    if (!runway) return;
+    const viewportH = window.visualViewport?.height ?? window.innerHeight;
+    const p = computeNormalizedScrollProgress(
+      window.scrollY,
+      runway.offsetHeight,
+      viewportH,
+    );
+    applyScrollProgress(p);
+  }, [applyScrollProgress]);
+
   // Measure viewport & update responsive portal layout (desktop cover vs mobile framed)
   useEffect(() => {
     const updateLayout = () => {
-      const next = computePortalFrameLayout(
-        window.innerWidth,
-        window.innerHeight,
-      );
+      const vw = window.visualViewport?.width ?? window.innerWidth;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      const next = computePortalFrameLayout(vw, vh);
       maxZoomRef.current = next.maxZoomScale;
       setPortalLayout(next);
-      applyScrollProgress(progressRef.current);
+      ScrollTrigger.refresh();
+      syncScrollFromViewport();
     };
 
     updateLayout();
     window.addEventListener('resize', updateLayout, { passive: true });
-    return () => window.removeEventListener('resize', updateLayout);
-  }, [applyScrollProgress]);
+    window.addEventListener('orientationchange', updateLayout, {
+      passive: true,
+    });
+    window.visualViewport?.addEventListener('resize', updateLayout);
+    return () => {
+      window.removeEventListener('resize', updateLayout);
+      window.removeEventListener('orientationchange', updateLayout);
+      window.visualViewport?.removeEventListener('resize', updateLayout);
+    };
+  }, [syncScrollFromViewport]);
 
   // Subtle pointer / touch parallax for WebGL mist depth
   useEffect(() => {
@@ -373,6 +394,7 @@ export default function ScrollExperience() {
 
     const onLenisScroll = () => {
       ScrollTrigger.update();
+      syncScrollFromViewport();
       // If user starts scrolling during the scary intro, gracefully finish the curtain reveal
       if (
         lenis.scroll > 24 &&
@@ -383,6 +405,19 @@ export default function ScrollExperience() {
       }
     };
     lenis.on('scroll', onLenisScroll);
+
+    // Passive native scroll listener guarantees instant, unclipped mobile touch & scroll-back sync
+    const onNativeScroll = () => {
+      syncScrollFromViewport();
+      if (
+        window.scrollY > 24 &&
+        introTimelineRef.current &&
+        introTimelineRef.current.isActive()
+      ) {
+        introTimelineRef.current.progress(1);
+      }
+    };
+    window.addEventListener('scroll', onNativeScroll, { passive: true });
 
     const tickLenis = (time: number) => {
       lenis.raf(time * 1000);
@@ -395,13 +430,13 @@ export default function ScrollExperience() {
       start: 'top top',
       end: 'bottom bottom',
       scrub: true,
-      onUpdate: (self) => {
-        applyScrollProgress(self.progress);
+      onUpdate: () => {
+        syncScrollFromViewport();
       },
     });
 
     // Set initial frame state deterministically
-    applyScrollProgress(trigger.progress || 0);
+    syncScrollFromViewport();
 
     // Run scary Harry Potter intro (or skip if ?autostart=1 or reduced motion)
     playScaryIntro(autostart || prefersReducedMotion);
@@ -409,12 +444,14 @@ export default function ScrollExperience() {
     const handleVisibility = () => {
       if (!document.hidden) {
         ScrollTrigger.refresh();
+        syncScrollFromViewport();
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('scroll', onNativeScroll);
       trigger.kill();
       gsap.ticker.remove(tickLenis);
       lenis.off('scroll', onLenisScroll);
@@ -427,7 +464,7 @@ export default function ScrollExperience() {
       audioRef.current?.dispose();
       audioRef.current = null;
     };
-  }, [applyScrollProgress, autostart, playScaryIntro]);
+  }, [autostart, playScaryIntro, syncScrollFromViewport]);
 
   const handleToggleSound = useCallback(() => {
     if (!audioRef.current) {
@@ -445,18 +482,27 @@ export default function ScrollExperience() {
     });
   }, []);
 
-  const handleJumpToChapter = useCallback((chapter: ScrollChapterId) => {
-    const runway = runwayRef.current;
-    if (!runway) return;
-    const maxScroll = Math.max(0, runway.offsetHeight - window.innerHeight);
-    const targetY = Math.round(maxScroll * CHAPTER_SCROLL_TARGETS[chapter]);
+  const handleJumpToChapter = useCallback(
+    (chapter: ScrollChapterId) => {
+      const runway = runwayRef.current;
+      if (!runway) return;
+      const viewportH = window.visualViewport?.height ?? window.innerHeight;
+      const maxScroll = Math.max(0, runway.offsetHeight - viewportH);
+      const targetY = Math.round(maxScroll * CHAPTER_SCROLL_TARGETS[chapter]);
 
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetY, { duration: 1.4 });
-    } else {
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-    }
-  }, []);
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(targetY, {
+          duration: 1.2,
+          onComplete: () => {
+            applyScrollProgress(CHAPTER_SCROLL_TARGETS[chapter]);
+          },
+        });
+      } else {
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      }
+    },
+    [applyScrollProgress],
+  );
 
   const handleReplayIntro = useCallback(() => {
     if (lenisRef.current) {
@@ -485,15 +531,16 @@ export default function ScrollExperience() {
       {/* Scroll runway driving GSAP ScrollTrigger pinned choreography */}
       <main
         ref={runwayRef}
-        className="relative h-[420vh] w-full"
+        className="relative h-[420svh] w-full"
         data-testid="scroll-runway"
       >
+        {/* Fixed viewport stage prevents iOS/Android address-bar & rubber-band scroll-back cutoffs */}
         <div
           ref={stageRef}
           data-chapter={activeChapter}
           data-intro-done={introComplete ? 'true' : 'false'}
           data-progress="0.000"
-          className="sticky top-0 h-dvh w-full overflow-hidden bg-[#040d0e]"
+          className="fixed inset-0 h-dvh w-full overflow-hidden bg-[#040d0e]"
         >
           {/* LAYER 1: Dark Gothic Castle (emerges after plunging through the O) */}
           <div
@@ -534,14 +581,14 @@ export default function ScrollExperience() {
             className="absolute inset-0 z-15 flex items-center justify-center overflow-hidden bg-[#071618]"
             style={{ opacity: 1 }}
           >
-            {/* Ambient dark emerald tapestry backdrop on portrait mobile behind the framed centerpiece */}
+            {/* Pure dark emerald atmospheric gradient behind framed portrait centerpiece (no duplicate plaque seam) */}
             {portalLayout.mode === 'portrait-framed' && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-35"
+                className="pointer-events-none absolute inset-0"
                 style={{
                   background:
-                    'radial-gradient(circle at 50% 48%, rgba(25, 67, 67, 0.55) 0%, rgba(7, 22, 24, 0.96) 72%)',
+                    'radial-gradient(ellipse at 50% 50%, rgba(16, 46, 48, 0.55) 0%, rgba(6, 20, 22, 0.94) 58%, #040d0e 100%)',
                 }}
               />
             )}
@@ -553,6 +600,14 @@ export default function ScrollExperience() {
                 width: `${portalLayout.widthPx}px`,
                 height: `${portalLayout.heightPx}px`,
                 transformOrigin: `${ALOHOMORA_O_FOCAL.originXPercent}% ${ALOHOMORA_O_FOCAL.originYPercent}%`,
+                ...(portalLayout.mode === 'portrait-framed'
+                  ? {
+                      maskImage:
+                        'linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)',
+                      WebkitMaskImage:
+                        'linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)',
+                    }
+                  : {}),
               }}
             >
               <Image
@@ -564,18 +619,6 @@ export default function ScrollExperience() {
                 referrerPolicy="no-referrer"
                 className="object-cover"
               />
-
-              {/* Seamless vertical feathering on mobile portrait so artwork melts naturally into storm mist */}
-              {portalLayout.mode === 'portrait-framed' && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      'linear-gradient(to bottom, #071618 0%, rgba(7,22,24,0) 16%, rgba(7,22,24,0) 84%, #071618 100%)',
-                  }}
-                />
-              )}
             </div>
           </div>
 
@@ -608,7 +651,7 @@ export default function ScrollExperience() {
           />
 
           {/* LAYER 5: Castle Literary Club Crest & Forged Harry Potter "Elysium" Title */}
-          <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between pt-20 pb-8 sm:pt-24 sm:pb-12 px-4 sm:px-8">
+          <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between pt-16 pb-6 sm:pt-24 sm:pb-12 px-4 sm:px-8">
             {/* Top-center Literary Club crest over the stormy sky (matches Frame_1) */}
             <div
               ref={crestWrapRef}
@@ -622,7 +665,7 @@ export default function ScrollExperience() {
                 height={93}
                 priority
                 referrerPolicy="no-referrer"
-                className="w-18 sm:w-22 md:w-24 h-auto drop-shadow-[0_10px_24px_rgba(0,0,0,0.88)]"
+                className="w-16 sm:w-22 md:w-24 h-auto drop-shadow-[0_10px_24px_rgba(0,0,0,0.88)]"
               />
             </div>
 
