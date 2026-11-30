@@ -60,9 +60,9 @@ const FOG_FRAGMENT_SHADER = `
 
   float fbm(vec2 p) {
     float val = 0.0;
-    float amp = 0.52;
+    float amp = 0.54;
     mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
       val += amp * noise(p);
       p = rot * p * 2.03 + vec2(1.7, 9.2);
       amp *= 0.5;
@@ -240,7 +240,7 @@ export default function WebGLAtmosphere({
     const isMobile = window.innerWidth < 768;
     const pixelRatio = isSoftwareGl
       ? 1
-      : Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      : Math.min(window.devicePixelRatio || 1, isMobile ? 1.15 : 1.5);
 
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(container.clientWidth, container.clientHeight, false);
@@ -298,7 +298,7 @@ export default function WebGLAtmosphere({
     );
     particleCamera.position.z = 5.5;
 
-    const particleCount = isMobile ? 70 : 120;
+    const particleCount = isMobile ? 54 : 96;
     const positions = new Float32Array(particleCount * 3);
     const scales = new Float32Array(particleCount);
     const phases = new Float32Array(particleCount);
@@ -385,7 +385,7 @@ export default function WebGLAtmosphere({
       const mobileNow = window.innerWidth < 768;
       const nextRatio = isSoftwareGl
         ? 1
-        : Math.min(window.devicePixelRatio || 1, mobileNow ? 1.5 : 2);
+        : Math.min(window.devicePixelRatio || 1, mobileNow ? 1.15 : 1.5);
       renderer.setPixelRatio(nextRatio);
       renderer.setSize(w, h, false);
       fogUniforms.uResolution.value.set(w, h);

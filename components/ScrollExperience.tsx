@@ -18,7 +18,9 @@ import AboutPlaque, { ABOUT_INK_LINES } from '@/components/AboutPlaque';
 import TopNavBar from '@/components/TopNavBar';
 import { GothicAmbienceEngine } from '@/lib/ambientAudio';
 import {
+  CASTLE_ARTWORK_SRC,
   CHAPTER_SCROLL_TARGETS,
+  CLUB_CREST_SRC,
   clamp01,
   computeNormalizedScrollProgress,
   computePortalFrameLayout,
@@ -127,11 +129,9 @@ export default function ScrollExperience() {
       );
     }
 
-    // 3. Gothic castle artwork emerging through the parting storm, then pushing into warm hall
+    // 3. Gothic castle artwork emerging through the parting storm, then smoothly zooming into the keep
     if (castleLayerRef.current) {
       castleLayerRef.current.style.opacity = String(stage.castleOpacity);
-      castleLayerRef.current.style.visibility =
-        stage.castleOpacity <= 0.005 ? 'hidden' : 'visible';
     }
     if (castleImageWrapRef.current) {
       const safeCastleScale =
@@ -141,21 +141,17 @@ export default function ScrollExperience() {
       castleImageWrapRef.current.style.transform = `translate3d(0, ${stage.castleOffsetYPercent}%, 0) scale3d(${safeCastleScale}, ${safeCastleScale}, 1)`;
     }
 
-    // 4. Literary Club crest crowning the castle sky (exits cleanly into hall)
+    // 4. Literary Club crest crowning the castle sky (pure GPU transform/opacity, zero visibility churn)
     if (crestWrapRef.current) {
       const yShift = (1 - stage.crestReveal) * -18 + stage.elysiumOffsetY * 0.5;
       crestWrapRef.current.style.opacity = String(stage.crestReveal);
       crestWrapRef.current.style.transform = `translate3d(0, ${yShift}px, 0) scale3d(${0.92 + stage.crestReveal * 0.08}, ${0.92 + stage.crestReveal * 0.08}, 1)`;
-      crestWrapRef.current.style.visibility =
-        stage.crestReveal <= 0.005 ? 'hidden' : 'visible';
     }
 
     // 5. Forged Harry-P "Elysium" title letter-by-letter emergence & graceful upward exit
     if (elysiumGroupRef.current) {
       elysiumGroupRef.current.style.opacity = String(stage.elysiumGroupOpacity);
       elysiumGroupRef.current.style.transform = `translate3d(0, ${stage.elysiumOffsetY}px, 0) scale3d(${stage.elysiumScale}, ${stage.elysiumScale}, 1)`;
-      elysiumGroupRef.current.style.visibility =
-        stage.elysiumGroupOpacity <= 0.005 ? 'hidden' : 'visible';
     }
 
     const letters = elysiumLetterRefs.current;
@@ -167,27 +163,21 @@ export default function ScrollExperience() {
       el.style.transform = `translate3d(${l.translateX}px, ${l.translateY}px, 0) scale3d(${l.scale}, ${l.scale}, 1)`;
     }
 
-    // 6. Literary Club MedievalSharp Elysium subtitle & continue cue
+    // 6. Literary Club MedievalSharp Elysium subtitle & Enter the Castle button
     if (subtitleWrapRef.current) {
-      const subY = (1 - stage.subtitleReveal) * 20;
+      const subY = (1 - stage.subtitleReveal) * 18;
       subtitleWrapRef.current.style.opacity = String(stage.subtitleReveal);
       subtitleWrapRef.current.style.transform = `translate3d(0, ${subY}px, 0)`;
       subtitleWrapRef.current.style.pointerEvents =
-        stage.subtitleReveal > 0.7 ? 'auto' : 'none';
-      subtitleWrapRef.current.style.visibility =
-        stage.subtitleReveal <= 0.005 ? 'hidden' : 'visible';
+        stage.subtitleReveal > 0.65 ? 'auto' : 'none';
     }
 
     // 7. ACT IV: Emerald gothic sanctuary backdrop, arched About plaque & magical ink writing
     if (chamberHallRef.current) {
       chamberHallRef.current.style.opacity = String(stage.chamberDepth);
-      chamberHallRef.current.style.visibility =
-        stage.chamberDepth <= 0.005 ? 'hidden' : 'visible';
     }
     if (plaqueLayerRef.current) {
       plaqueLayerRef.current.style.opacity = String(stage.plaqueReveal);
-      plaqueLayerRef.current.style.visibility =
-        stage.plaqueReveal <= 0.005 ? 'hidden' : 'visible';
       plaqueLayerRef.current.style.pointerEvents =
         stage.plaqueReveal > 0.65 ? 'auto' : 'none';
     }
@@ -228,8 +218,6 @@ export default function ScrollExperience() {
     // 8. Initial "Scroll to unlock" prompt
     if (scrollHintRef.current) {
       scrollHintRef.current.style.opacity = String(stage.scrollHintOpacity);
-      scrollHintRef.current.style.visibility =
-        stage.scrollHintOpacity <= 0.01 ? 'hidden' : 'visible';
     }
 
     // 9. Hairline vertical progress indicator
@@ -398,34 +386,56 @@ export default function ScrollExperience() {
     applyScrollProgress(p);
   }, [applyScrollProgress]);
 
-  // Measure viewport & update responsive portal layout (desktop cover vs mobile framed)
+  // Measure viewport & update responsive portal layout ONLY on real width/orientation changes
+  // (ignores minor 40-120px mobile browser address-bar height shifts that cause scroll lag/jumps)
   useEffect(() => {
-    const updateLayout = () => {
-      const vw = window.visualViewport?.width ?? window.innerWidth;
-      const vh = window.visualViewport?.height ?? window.innerHeight;
+    let lastW = 0;
+    let lastH = 0;
+
+    const updateLayout = (force = false) => {
+      const vw = Math.round(window.visualViewport?.width ?? window.innerWidth);
+      const vh = Math.round(window.visualViewport?.height ?? window.innerHeight);
+      const widthChanged = Math.abs(vw - lastW) > 2;
+      const majorHeightChanged = Math.abs(vh - lastH) > 160;
+
+      if (!force && !widthChanged && !majorHeightChanged) {
+        return;
+      }
+
+      lastW = vw;
+      lastH = vh;
       const next = computePortalFrameLayout(vw, vh);
       maxZoomRef.current = next.maxZoomScale;
-      setPortalLayout(next);
+      setPortalLayout((prev) =>
+        prev.widthPx === next.widthPx &&
+        prev.heightPx === next.heightPx &&
+        prev.mode === next.mode &&
+        prev.imageSrc === next.imageSrc &&
+        prev.needsVerticalFeather === next.needsVerticalFeather
+          ? prev
+          : next,
+      );
       ScrollTrigger.refresh();
       syncScrollFromViewport();
     };
 
-    updateLayout();
-    window.addEventListener('resize', updateLayout, { passive: true });
-    window.addEventListener('orientationchange', updateLayout, {
+    updateLayout(true);
+    const onResize = () => updateLayout(false);
+    const onOrientation = () => updateLayout(true);
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientation, {
       passive: true,
     });
-    window.visualViewport?.addEventListener('resize', updateLayout);
     return () => {
-      window.removeEventListener('resize', updateLayout);
-      window.removeEventListener('orientationchange', updateLayout);
-      window.visualViewport?.removeEventListener('resize', updateLayout);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientation);
     };
   }, [syncScrollFromViewport]);
 
-  // Subtle pointer / touch parallax for WebGL mist depth
+  // Subtle pointer parallax for WebGL mist depth (desktop fine pointers only)
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
       const ny = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
       atmosphereStateRef.current.pointerX = nx;
@@ -437,7 +447,7 @@ export default function ScrollExperience() {
     return () => window.removeEventListener('pointermove', handlePointerMove);
   }, []);
 
-  // Main Lenis + GSAP ScrollTrigger 60fps locked scroll pipeline
+  // Main Lenis + GSAP ScrollTrigger single-pass 60fps locked scroll pipeline
   useEffect(() => {
     ScrollTrigger.config({ ignoreMobileResize: true });
 
@@ -446,30 +456,23 @@ export default function ScrollExperience() {
     ).matches;
 
     const lenis = new Lenis({
-      duration: prefersReducedMotion ? 0.1 : 1.15,
+      autoRaf: false,
+      lerp: prefersReducedMotion ? 1 : 0.09,
+      duration: prefersReducedMotion ? 0.05 : 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !prefersReducedMotion,
-      touchMultiplier: 1.35,
+      wheelMultiplier: 0.95,
+      touchMultiplier: 1.2,
+      syncTouch: false,
     });
     lenisRef.current = lenis;
 
-    const onLenisScroll = () => {
-      ScrollTrigger.update();
-      syncScrollFromViewport();
-      // If user starts scrolling during the scary intro, gracefully finish the curtain reveal
-      if (
-        lenis.scroll > 24 &&
-        introTimelineRef.current &&
-        introTimelineRef.current.isActive()
-      ) {
-        introTimelineRef.current.progress(1);
-      }
-    };
-    lenis.on('scroll', onLenisScroll);
+    // Coalesce all scroll events into a single per-frame GPU update inside gsap.ticker
+    let scrollDirty = true;
+    let lastAppliedScrollY = -1;
 
-    // Passive native scroll listener guarantees instant, unclipped mobile touch & scroll-back sync
-    const onNativeScroll = () => {
-      syncScrollFromViewport();
+    const markScrollDirty = () => {
+      scrollDirty = true;
       if (
         window.scrollY > 24 &&
         introTimelineRef.current &&
@@ -478,12 +481,39 @@ export default function ScrollExperience() {
         introTimelineRef.current.progress(1);
       }
     };
-    window.addEventListener('scroll', onNativeScroll, { passive: true });
 
-    const tickLenis = (time: number) => {
-      lenis.raf(time * 1000);
+    const flushScrollFrame = (force = false) => {
+      const runway = runwayRef.current;
+      if (!runway) return;
+      const currentY = window.scrollY;
+      if (!force && !scrollDirty && Math.abs(currentY - lastAppliedScrollY) < 0.25) {
+        return;
+      }
+      scrollDirty = false;
+      lastAppliedScrollY = currentY;
+      const viewportH = window.innerHeight;
+      const p = computeNormalizedScrollProgress(
+        currentY,
+        runway.offsetHeight,
+        viewportH,
+      );
+      applyScrollProgress(p);
     };
-    gsap.ticker.add(tickLenis);
+
+    const onLenisScroll = () => {
+      ScrollTrigger.update();
+      markScrollDirty();
+    };
+    lenis.on('scroll', onLenisScroll);
+
+    window.addEventListener('scroll', markScrollDirty, { passive: true });
+
+    // Single master 60fps GSAP ticker driving both Lenis RAF and choreography updates
+    const tickMaster = (time: number) => {
+      lenis.raf(time * 1000);
+      flushScrollFrame(false);
+    };
+    gsap.ticker.add(tickMaster);
     gsap.ticker.lagSmoothing(0);
 
     const trigger = ScrollTrigger.create({
@@ -491,13 +521,11 @@ export default function ScrollExperience() {
       start: 'top top',
       end: 'bottom bottom',
       scrub: true,
-      onUpdate: () => {
-        syncScrollFromViewport();
-      },
+      onUpdate: markScrollDirty,
     });
 
     // Set initial frame state deterministically
-    syncScrollFromViewport();
+    flushScrollFrame(true);
 
     // Run scary Harry Potter intro (or skip if ?autostart=1 or reduced motion)
     playScaryIntro(autostart || prefersReducedMotion);
@@ -505,16 +533,16 @@ export default function ScrollExperience() {
     const handleVisibility = () => {
       if (!document.hidden) {
         ScrollTrigger.refresh();
-        syncScrollFromViewport();
+        flushScrollFrame(true);
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('scroll', onNativeScroll);
+      window.removeEventListener('scroll', markScrollDirty);
       trigger.kill();
-      gsap.ticker.remove(tickLenis);
+      gsap.ticker.remove(tickMaster);
       lenis.off('scroll', onLenisScroll);
       lenis.destroy();
       lenisRef.current = null;
@@ -525,7 +553,7 @@ export default function ScrollExperience() {
       audioRef.current?.dispose();
       audioRef.current = null;
     };
-  }, [autostart, playScaryIntro, syncScrollFromViewport]);
+  }, [autostart, applyScrollProgress, playScaryIntro]);
 
   const handleToggleSound = useCallback(() => {
     if (!audioRef.current) {
@@ -586,6 +614,17 @@ export default function ScrollExperience() {
     [],
   );
 
+  const handleRegisterLetter = useCallback(
+    (index: number, el: SVGGElement | null) => {
+      elysiumLetterRefs.current[index] = el;
+    },
+    [],
+  );
+
+  const handleBackToElysium = useCallback(() => {
+    handleJumpToChapter('elysium');
+  }, [handleJumpToChapter]);
+
   return (
     <div className="relative bg-[#040d0e] text-[#e2eceb]">
       <TopNavBar
@@ -602,19 +641,18 @@ export default function ScrollExperience() {
         className="relative h-[640svh] w-full"
         data-testid="scroll-runway"
       >
-        {/* Fixed viewport stage prevents iOS/Android address-bar & rubber-band scroll-back cutoffs */}
+        {/* Fixed viewport stage locked via inset-0 (avoids mobile dvh URL-bar vertical shifts) */}
         <div
           ref={stageRef}
           data-chapter={activeChapter}
           data-intro-done={introComplete ? 'true' : 'false'}
           data-progress="0.000"
-          className="fixed inset-0 h-dvh w-full overflow-hidden bg-[#040d0e] touch-pan-y"
+          className="fixed inset-0 w-full overflow-hidden bg-[#040d0e] touch-pan-y"
         >
           {/* LAYER 1: Dark Gothic Castle (emerges after plunging through the O) */}
           <div
             ref={castleLayerRef}
-            className="absolute inset-0 z-10 overflow-hidden bg-[#061517]"
-            style={{ opacity: 0, visibility: 'hidden' }}
+            className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[#061517] opacity-0"
           >
             <div
               ref={castleImageWrapRef}
@@ -622,7 +660,7 @@ export default function ScrollExperience() {
               style={{ transformOrigin: '50% 42%' }}
             >
               <Image
-                src="/assets/aistudio/image_3_c5a3ffc2.png"
+                src={CASTLE_ARTWORK_SRC}
                 alt="Brooding gothic castle silhouetted against stormy emerald clouds"
                 fill
                 priority
@@ -653,9 +691,8 @@ export default function ScrollExperience() {
           <div
             ref={keyholeOverlayRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-18 will-change-opacity"
+            className="pointer-events-none absolute inset-0 z-18 opacity-0 will-change-opacity"
             style={{
-              opacity: 0,
               background:
                 'radial-gradient(circle at 50% 49%, rgba(8, 28, 30, 0) 14%, rgba(3, 10, 11, 0.86) 54%, rgba(2, 7, 8, 0.99) 88%)',
             }}
@@ -663,9 +700,8 @@ export default function ScrollExperience() {
           <div
             ref={portalFlashRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-19 will-change-opacity"
+            className="pointer-events-none absolute inset-0 z-19 opacity-0 will-change-opacity"
             style={{
-              opacity: 0,
               background:
                 'radial-gradient(circle at 50% 49%, rgba(132, 206, 202, 0.42) 0%, rgba(28, 76, 76, 0.22) 45%, rgba(4, 13, 14, 0) 80%)',
             }}
@@ -678,15 +714,14 @@ export default function ScrollExperience() {
           />
 
           {/* LAYER 5: Castle Literary Club Crest & Forged Harry Potter "Elysium" Title */}
-          <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between pt-16 pb-6 sm:pt-24 sm:pb-12 px-4 sm:px-8">
-            {/* Top-center Literary Club crest over the stormy sky (matches Frame_1) */}
+          <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-6 sm:gap-9 pt-16 pb-8 sm:pt-20 sm:pb-10 px-4 sm:px-8">
+            {/* Top-center Literary Club crest over the stormy sky */}
             <div
               ref={crestWrapRef}
-              className="flex flex-col items-center will-change-transform"
-              style={{ opacity: 0 }}
+              className="flex flex-col items-center opacity-0 will-change-transform"
             >
               <Image
-                src="/assets/literary-club-crest.png"
+                src={CLUB_CREST_SRC}
                 alt="Literary Club official shield crest"
                 width={104}
                 height={93}
@@ -699,17 +734,15 @@ export default function ScrollExperience() {
             {/* Center forged metallic Harry P style "Elysium" wordmark */}
             <div
               ref={elysiumGroupRef}
-              className="w-full flex flex-col items-center justify-center will-change-transform my-auto"
-              style={{ opacity: 0, visibility: 'hidden' }}
+              className="w-full flex flex-col items-center justify-center opacity-0 will-change-transform"
             >
-              <ElysiumTitle letterRefs={elysiumLetterRefs} />
+              <ElysiumTitle onRegisterLetter={handleRegisterLetter} />
             </div>
 
-            {/* Bottom MedievalSharp chapter inscription over measured dark scrim */}
+            {/* Bottom MedievalSharp chapter inscription & stable CTA button */}
             <div
               ref={subtitleWrapRef}
-              className="flex flex-col items-center text-center max-w-xl will-change-transform"
-              style={{ opacity: 0, pointerEvents: 'none' }}
+              className="flex flex-col items-center text-center max-w-xl opacity-0 pointer-events-none will-change-transform"
             >
               <p className="font-[family-name:var(--font-medieval)] text-sm sm:text-base tracking-[0.16em] text-[#a7c8c6]">
                 Literary Club · Elysium
@@ -734,8 +767,7 @@ export default function ScrollExperience() {
           <div
             ref={chamberHallRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-14 overflow-hidden will-change-opacity"
-            style={{ opacity: 0, visibility: 'hidden' }}
+            className="pointer-events-none absolute inset-0 z-14 overflow-hidden opacity-0 will-change-opacity"
           >
             {/* Deep moonlit emerald sanctuary glaze letting the zoomed gothic castle glow softly behind */}
             <div
@@ -766,16 +798,14 @@ export default function ScrollExperience() {
           {/* LAYER 5C: ACT IV — Emerald Gothic About Plaque with Magical Ink Text */}
           <div
             ref={plaqueLayerRef}
-            className="absolute inset-0 z-32 flex items-center justify-center px-3 sm:px-6 pt-16 pb-6 will-change-opacity"
-            style={{ opacity: 0, visibility: 'hidden', pointerEvents: 'none' }}
+            className="absolute inset-0 z-32 flex items-center justify-center px-3 sm:px-6 pt-16 pb-6 opacity-0 pointer-events-none will-change-opacity"
           >
             <div
               ref={plaqueCardRef}
               className="w-full flex justify-center will-change-transform"
-              style={{ transform: 'translate3d(0, 38px, 0) scale3d(0.87, 0.87, 1)' }}
             >
               <AboutPlaque
-                onBackToElysium={() => handleJumpToChapter('elysium')}
+                onBackToElysium={handleBackToElysium}
                 onRegisterInkLine={handleRegisterInkLine}
                 inkDividerRef={inkDividerRef}
               />
@@ -786,7 +816,6 @@ export default function ScrollExperience() {
           <div
             ref={scrollHintRef}
             className="pointer-events-none absolute inset-x-0 bottom-7 sm:bottom-9 z-30 flex flex-col items-center gap-2 text-center px-4"
-            style={{ opacity: 1 }}
           >
             <p className="font-[family-name:var(--font-medieval)] text-sm sm:text-base tracking-[0.14em] text-[#cfe4e3] drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
               Scroll to unlock the seal
@@ -805,8 +834,7 @@ export default function ScrollExperience() {
             <div className="h-28 w-px bg-[#6e9896]/25 overflow-hidden relative">
               <div
                 ref={progressFillRef}
-                className="w-full h-full bg-[#a8d5d2] origin-top will-change-transform"
-                style={{ transform: 'scaleY(0.03)' }}
+                className="w-full h-full bg-[#a8d5d2] origin-top scale-y-[0.03] will-change-transform"
               />
             </div>
           </div>

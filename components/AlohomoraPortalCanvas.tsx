@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react';
+import {
+  forwardRef,
+  memo,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import Image from 'next/image';
 import {
   computeCanvasPortalDrawParams,
@@ -26,10 +33,9 @@ interface AlohomoraPortalCanvasProps {
  * scrolling back up from Elysium. Drawing onto a fixed viewport-sized Canvas keeps the
  * GPU surface strictly bounded to viewport size so scrolling up and down is 100% artifact-free.
  */
-const AlohomoraPortalCanvas = forwardRef<
-  AlohomoraPortalHandle,
-  AlohomoraPortalCanvasProps
->(function AlohomoraPortalCanvas({ layout }, ref) {
+const AlohomoraPortalCanvas = memo(
+  forwardRef<AlohomoraPortalHandle, AlohomoraPortalCanvasProps>(
+    function AlohomoraPortalCanvas({ layout }, ref) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -67,7 +73,7 @@ const AlohomoraPortalCanvas = forwardRef<
     const safeW = Math.max(1, Math.round(vw));
     const safeH = Math.max(1, Math.round(vh));
     const isMobile = safeW < 768;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
     const targetW = Math.max(1, Math.round(safeW * dpr));
     const targetH = Math.max(1, Math.round(safeH * dpr));
     const sizeChanged = canvas.width !== targetW || canvas.height !== targetH;
@@ -198,7 +204,6 @@ const AlohomoraPortalCanvas = forwardRef<
     <div
       ref={containerRef}
       className="absolute inset-0 z-15 flex items-center justify-center overflow-hidden bg-[#061517]"
-      style={{ opacity: 1 }}
     >
       {/* Instant SSR / pre-decode static artwork at 1x scale (never scaled via CSS) */}
       {!canvasReady && (
@@ -234,6 +239,6 @@ const AlohomoraPortalCanvas = forwardRef<
       />
     </div>
   );
-});
+}));
 
 export default AlohomoraPortalCanvas;

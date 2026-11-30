@@ -7,9 +7,10 @@ export interface PortalFocalPoint {
   originYPercent: number;
 }
 
-export const ALOHOMORA_DESKTOP_SRC = '/assets/aistudio/Frame_2__1__bb53901e.png';
-export const ALOHOMORA_MOBILE_SRC =
-  '/assets/aistudio/Enchanted_Alohomora_Gothic_Blueprint_a0fc4e16.png';
+export const ALOHOMORA_DESKTOP_SRC = '/assets/webp/alohomora-desktop.webp';
+export const ALOHOMORA_MOBILE_SRC = '/assets/webp/alohomora-mobile.webp';
+export const CASTLE_ARTWORK_SRC = '/assets/webp/gothic-castle.webp';
+export const CLUB_CREST_SRC = '/assets/webp/literary-club-crest.webp';
 
 /**
  * Exact hollow center of the middle "O" in ALOHOMORA inside

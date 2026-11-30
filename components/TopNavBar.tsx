@@ -1,8 +1,9 @@
 'use client';
 
+import { memo } from 'react';
 import Image from 'next/image';
 import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
-import type { ScrollChapterId } from '@/lib/scrollChoreography';
+import { CLUB_CREST_SRC, type ScrollChapterId } from '@/lib/scrollChoreography';
 
 interface TopNavBarProps {
   activeChapter: ScrollChapterId;
@@ -19,7 +20,7 @@ const NAV_CHAPTERS: { id: ScrollChapterId; label: string }[] = [
   { id: 'about', label: 'About' },
 ];
 
-export default function TopNavBar({
+const TopNavBar = memo(function TopNavBar({
   activeChapter,
   soundEnabled,
   onToggleSound,
@@ -42,7 +43,7 @@ export default function TopNavBar({
         aria-label="Return to Literary Club top"
       >
         <Image
-          src="/assets/literary-club-crest.png"
+          src={CLUB_CREST_SRC}
           alt="Literary Club crest"
           width={28}
           height={25}
@@ -125,7 +126,7 @@ export default function TopNavBar({
                   : 'elysium',
             )
           }
-          className="inline-flex items-center justify-center min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wider text-[#eaf5f4] bg-[#122e30]/90 hover:bg-[#1a4144] active:scale-[0.97] border border-[#5f8d8c]/45 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap shrink-0 cursor-pointer [-webkit-tap-highlight-color:transparent]"
+          className="inline-flex items-center justify-center min-h-[44px] min-w-[74px] sm:min-w-[132px] px-2.5 sm:px-4 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wider text-[#eaf5f4] bg-[#122e30]/90 hover:bg-[#1a4144] active:scale-[0.97] border border-[#5f8d8c]/45 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap shrink-0 cursor-pointer [-webkit-tap-highlight-color:transparent]"
         >
           <span className="sm:hidden">
             {activeChapter === 'about'
@@ -145,4 +146,6 @@ export default function TopNavBar({
       </div>
     </header>
   );
-}
+});
+
+export default TopNavBar;

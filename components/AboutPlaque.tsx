@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { memo, useCallback, useRef } from 'react';
 
 interface AboutPlaqueProps {
   onBackToElysium: () => void;
@@ -63,7 +63,7 @@ export const ABOUT_INK_LINES: {
   },
 ];
 
-export default function AboutPlaque({
+const AboutPlaque = memo(function AboutPlaque({
   onBackToElysium,
   onRegisterInkLine,
   inkDividerRef,
@@ -174,7 +174,7 @@ export default function AboutPlaque({
               <feTurbulence
                 type="fractalNoise"
                 baseFrequency="0.014 0.16"
-                numOctaves="3"
+                numOctaves="2"
                 seed="23"
                 result="grain"
               />
@@ -290,8 +290,7 @@ export default function AboutPlaque({
           <h2
             id="about-plaque-heading"
             ref={(el) => onRegisterInkLine(0, el)}
-            className="font-[family-name:var(--font-medieval)] text-2xl sm:text-3xl tracking-wide text-[#071516] [text-shadow:0_1px_0_rgba(220,242,240,0.45)] text-balance will-change-[opacity,transform]"
-            style={{ opacity: 0 }}
+            className="font-[family-name:var(--font-medieval)] text-2xl sm:text-3xl tracking-wide text-[#071516] [text-shadow:0_1px_0_rgba(220,242,240,0.45)] text-balance opacity-0 will-change-[opacity,transform]"
           >
             {ABOUT_INK_LINES[0].text}
           </h2>
@@ -300,8 +299,7 @@ export default function AboutPlaque({
           <div
             ref={inkDividerRef}
             aria-hidden="true"
-            className="mt-3 mb-4 sm:mt-4 sm:mb-5 h-px w-28 sm:w-36 bg-gradient-to-r from-transparent via-[#0e2a2c]/75 to-transparent origin-center will-change-transform"
-            style={{ transform: 'scaleX(0)' }}
+            className="mt-3 mb-4 sm:mt-4 sm:mb-5 h-px w-28 sm:w-36 bg-gradient-to-r from-transparent via-[#0e2a2c]/75 to-transparent origin-center scale-x-0 opacity-0 will-change-transform"
           />
 
           <div className="max-w-[42ch] space-y-3 font-[family-name:var(--font-literary)] text-[15px] sm:text-[20px] font-semibold leading-[1.52] text-[#081718] [text-shadow:0_1px_0_rgba(218,240,238,0.34)]">
@@ -309,8 +307,7 @@ export default function AboutPlaque({
               <p
                 key={item.id}
                 ref={(el) => onRegisterInkLine(idx + 1, el)}
-                className={`${item.desktopOnly ? 'hidden sm:block ' : ''}will-change-[opacity,transform]`}
-                style={{ opacity: 0 }}
+                className={`${item.desktopOnly ? 'hidden sm:block ' : ''}opacity-0 will-change-[opacity,transform]`}
               >
                 {item.text}
               </p>
@@ -331,4 +328,6 @@ export default function AboutPlaque({
       </div>
     </section>
   );
-}
+});
+
+export default AboutPlaque;
