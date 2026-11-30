@@ -1,0 +1,6 @@
+{
+  "name": "Elysium — Literary Club",
+  "description": "Atmospheric WebGL and GSAP scroll experience for the Literary Club featuring the Alohomora portal and Elysium reveal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

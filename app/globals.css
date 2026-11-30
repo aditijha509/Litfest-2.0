@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: var(--font-medieval), Georgia, serif;
+  --font-serif: var(--font-literary), Georgia, serif;
+}
+
+html {
+  background-color: #040d0e;
+  color: #e2eceb;
+  overscroll-behavior-y: none;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Custom carved silver glint sweep for Harry Potter style headings */
+@keyframes silver-sheen {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.45;
+  }
+  42% {
+    opacity: 0.12;
+  }
+  100% {
+    transform: translate3d(240%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes scroll-breath {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(0, 6px, 0);
+    opacity: 0.95;
+  }
+}
+
+.animate-silver-sheen {
+  animation: silver-sheen 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-scroll-breath {
+  animation: scroll-breath 2.6s ease-in-out infinite;
+}
+
+/* Respect reduced motion globally */
+@media (prefers-reduced-motion: reduce) {
+  .animate-silver-sheen,
+  .animate-scroll-breath {
+    animation: none !important;
+  }
+}

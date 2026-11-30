@@ -1,0 +1,506 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { evaluateStormLightning } from '@/lib/scrollChoreography';
+
+export interface AtmosphereRuntimeState {
+  progress: number;
+  mistVortex: number;
+  portalFlash: number;
+  introReveal: number;
+  introLightning: number;
+  castlePresence: number;
+  pointerX: number;
+  pointerY: number;
+}
+
+interface WebGLAtmosphereProps {
+  stateRef: React.MutableRefObject<AtmosphereRuntimeState>;
+  onLightningStrike?: (intensity: number) => void;
+}
+
+const FOG_VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
+
+const FOG_FRAGMENT_SHADER = `
+  precision mediump float;
+
+  varying vec2 vUv;
+  uniform float uTime;
+  uniform float uMistVortex;
+  uniform float uPortalFlash;
+  uniform float uIntroReveal;
+  uniform float uLightning;
+  uniform float uCastlePresence;
+  uniform vec2 uPointer;
+  uniform vec2 uResolution;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash(i);
+    float b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0));
+    float d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+
+  float fbm(vec2 p) {
+    float val = 0.0;
+    float amp = 0.52;
+    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 4; i++) {
+      val += amp * noise(p);
+      p = rot * p * 2.03 + vec2(1.7, 9.2);
+      amp *= 0.5;
+    }
+    return val;
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+    vec2 centered = (uv - 0.5) * aspect;
+    float dist = length(centered);
+
+    // Subtle pointer drift
+    vec2 pShift = uPointer * 0.06;
+
+    // Radial vortex swirl during the plunge through the O
+    float angle = atan(centered.y, centered.x);
+    float swirl = uMistVortex * 1.65 * exp(-dist * 1.4);
+    vec2 vortexUv = centered;
+    float cs = cos(swirl);
+    float sn = sin(swirl);
+    vortexUv = mat2(cs, -sn, sn, cs) * vortexUv;
+    vec2 radialPull = normalize(centered + 0.0001) * (uMistVortex * uTime * 0.45);
+
+    // Layered emerald storm clouds & creeping mist
+    vec2 q = vortexUv * 2.1 + pShift + vec2(uTime * 0.045, -uTime * 0.025) - radialPull;
+    float fogBase = fbm(q);
+    float fogDetail = fbm(vortexUv * 3.8 - vec2(uTime * 0.075, uTime * 0.03) + fogBase * 0.85);
+    float cloud = smoothstep(0.22, 0.85, fogBase * 0.6 + fogDetail * 0.55);
+
+    // Low rolling castle mist intensifies near bottom of viewport in Elysium stage
+    float valleyMist = smoothstep(0.62, 0.0, uv.y) * (0.35 + uCastlePresence * 0.55);
+    float upperStorm = smoothstep(0.35, 1.0, uv.y) * (0.35 + uLightning * 0.75);
+
+    // Palette matching Frame_2 and image_3 deep Slytherin/emerald gothic tones
+    vec3 abyssTeal = vec3(0.015, 0.055, 0.062);
+    vec3 eerieEmerald = vec3(0.085, 0.245, 0.24);
+    vec3 stormSilver = vec3(0.48, 0.72, 0.7);
+    vec3 lightningWhite = vec3(0.76, 0.94, 0.93);
+
+    vec3 fogColor = mix(abyssTeal, eerieEmerald, cloud);
+
+    // Lightning illuminates upper storm clouds with eerie jagged contrast
+    float boltMask = smoothstep(0.42, 0.82, fogDetail) * upperStorm;
+    fogColor += lightningWhite * uLightning * (0.48 * boltMask + 0.14 * cloud);
+
+    // Portal keyhole emerald stormlight glow at transition peak
+    float portalGlow = exp(-dist * 2.4) * uPortalFlash;
+    fogColor += stormSilver * portalGlow * 0.65;
+
+    // Combine alpha: dense during intro darkness, delicate & atmospheric once revealed
+    float introBlanket = (1.0 - uIntroReveal) * 0.78;
+    float edgeMist = smoothstep(0.28, 0.95, dist) * 0.42;
+    float baseAlpha = cloud * (0.22 + valleyMist * 0.42 + uMistVortex * 0.48 + edgeMist);
+    float alpha = clamp(baseAlpha + introBlanket + portalGlow * 0.5 + uLightning * boltMask * 0.35, 0.0, 0.88);
+
+    // Keep the exact center clearer when resting on Alohomora or Elysium so typography stays razor sharp
+    float centerClear = smoothstep(0.06, 0.52, dist);
+    float clearFactor = mix(1.0, 0.52 + 0.48 * centerClear, uIntroReveal * (1.0 - uMistVortex * 0.8));
+    alpha *= clearFactor;
+
+    gl_FragColor = vec4(fogColor, alpha);
+  }
+`;
+
+const PARTICLE_VERTEX_SHADER = `
+  attribute float aScale;
+  attribute float aPhase;
+  attribute float aWarmth;
+  uniform float uTime;
+  uniform float uPixelRatio;
+  uniform float uMistVortex;
+  uniform float uIntroReveal;
+  varying float vAlpha;
+  varying float vWarmth;
+
+  void main() {
+    vec3 pos = position;
+
+    // Gentle upward ash drift + swirling wind
+    float t = uTime * 0.35 + aPhase * 6.2831;
+    pos.x += sin(t * 0.8 + pos.y * 0.6) * 0.35;
+    pos.y = mod(pos.y + uTime * 0.16 + 4.5, 9.0) - 4.5;
+
+    // Rush forward in Z-depth during the O portal plunge
+    float zSpeed = 0.25 + uMistVortex * 4.2;
+    pos.z = mod(pos.z + uTime * zSpeed + 6.0, 12.0) - 6.0;
+
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+
+    float depthFade = smoothstep(-6.0, -1.5, pos.z) * smoothstep(5.8, 2.0, pos.z);
+    float twinkle = 0.55 + 0.45 * sin(uTime * 1.9 + aPhase * 25.0);
+    vAlpha = depthFade * twinkle * (0.25 + uIntroReveal * 0.58) * (1.0 + uMistVortex * 0.5);
+    vWarmth = aWarmth;
+
+    float size = aScale * uPixelRatio * (18.0 / max(1.5, -mvPosition.z));
+    gl_PointSize = clamp(size, 1.5, 14.0);
+  }
+`;
+
+const PARTICLE_FRAGMENT_SHADER = `
+  precision mediump float;
+  varying float vAlpha;
+  varying float vWarmth;
+
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float d = length(c);
+    if (d > 0.5) discard;
+
+    float soft = pow(1.0 - d * 2.0, 2.2);
+    vec3 silverAsh = vec3(0.68, 0.87, 0.85);
+    vec3 emberGold = vec3(0.95, 0.78, 0.48);
+    vec3 col = mix(silverAsh, emberGold, vWarmth);
+
+    gl_FragColor = vec4(col, soft * vAlpha);
+  }
+`;
+
+export default function WebGLAtmosphere({
+  stateRef,
+  onLightningStrike,
+}: WebGLAtmosphereProps) {
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const strikeCallbackRef = useRef(onLightningStrike);
+
+  useEffect(() => {
+    strikeCallbackRef.current = onLightningStrike;
+  }, [onLightningStrike]);
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+
+    // Detect software WebGL (SwiftShader / llvmpipe / WARP) from renderer string
+    const isSoftwareGl = (() => {
+      try {
+        const probeCanvas = document.createElement('canvas');
+        const gl =
+          probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+        const gpu = String(gl.getParameter(param) || '');
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return true;
+      }
+    })();
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        alpha: true,
+        powerPreference: 'high-performance',
+        depth: false,
+        stencil: false,
+      });
+    } catch {
+      return;
+    }
+
+    const isMobile = window.innerWidth < 768;
+    const pixelRatio = isSoftwareGl
+      ? 1
+      : Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(container.clientWidth, container.clientHeight, false);
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const canvas = renderer.domElement;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.dataset.testid = 'webgl-atmosphere-canvas';
+    container.appendChild(canvas);
+
+    // Scene 1: Orthographic full-screen volumetric storm fog shader
+    const fogScene = new THREE.Scene();
+    const fogCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+    const fogUniforms = {
+      uTime: { value: 0 },
+      uMistVortex: { value: 0 },
+      uPortalFlash: { value: 0 },
+      uIntroReveal: { value: stateRef.current.introReveal },
+      uLightning: { value: 0 },
+      uCastlePresence: { value: 0 },
+      uPointer: { value: new THREE.Vector2(0, 0) },
+      uResolution: {
+        value: new THREE.Vector2(
+          Math.max(1, container.clientWidth),
+          Math.max(1, container.clientHeight),
+        ),
+      },
+    };
+
+    const fogGeometry = new THREE.PlaneGeometry(2, 2);
+    const fogMaterial = new THREE.ShaderMaterial({
+      vertexShader: FOG_VERTEX_SHADER,
+      fragmentShader: FOG_FRAGMENT_SHADER,
+      uniforms: fogUniforms,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+    });
+    const fogMesh = new THREE.Mesh(fogGeometry, fogMaterial);
+    fogScene.add(fogMesh);
+
+    // Scene 2: Perspective 3D drifting silver ash & faint warm candle embers
+    const particleScene = new THREE.Scene();
+    const particleCamera = new THREE.PerspectiveCamera(
+      55,
+      Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
+      0.1,
+      40,
+    );
+    particleCamera.position.z = 5.5;
+
+    const particleCount = isMobile ? 70 : 120;
+    const positions = new Float32Array(particleCount * 3);
+    const scales = new Float32Array(particleCount);
+    const phases = new Float32Array(particleCount);
+    const warmths = new Float32Array(particleCount);
+
+    // Deterministic seeded PRNG so particles look artfully distributed every load
+    let seed = 4219;
+    const nextRand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < particleCount; i++) {
+      positions[i * 3] = (nextRand() - 0.5) * 14;
+      positions[i * 3 + 1] = (nextRand() - 0.5) * 9;
+      positions[i * 3 + 2] = (nextRand() - 0.5) * 12;
+      scales[i] = 0.7 + nextRand() * 1.8;
+      phases[i] = nextRand();
+      // ~18% faint warm candle-amber embers, 82% ghostly silver-emerald ash
+      warmths[i] = nextRand() > 0.82 ? 1.0 : 0.0;
+    }
+
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(positions, 3),
+    );
+    particleGeometry.setAttribute('aScale', new THREE.BufferAttribute(scales, 1));
+    particleGeometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    particleGeometry.setAttribute(
+      'aWarmth',
+      new THREE.BufferAttribute(warmths, 1),
+    );
+
+    const particleUniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: pixelRatio },
+      uMistVortex: { value: 0 },
+      uIntroReveal: { value: stateRef.current.introReveal },
+    };
+
+    const particleMaterial = new THREE.ShaderMaterial({
+      vertexShader: PARTICLE_VERTEX_SHADER,
+      fragmentShader: PARTICLE_FRAGMENT_SHADER,
+      uniforms: particleUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    const particles = new THREE.Points(particleGeometry, particleMaterial);
+    particleScene.add(particles);
+
+    renderer.autoClear = false;
+    if (!isSoftwareGl) {
+      renderer.compile(fogScene, fogCamera);
+      renderer.compile(particleScene, particleCamera);
+    }
+
+    let disposed = false;
+    let contextLost = false;
+    let frameId = 0;
+    let lastTimestamp = performance.now();
+    let elapsed = 0;
+    let smoothPointerX = 0;
+    let smoothPointerY = 0;
+    let lastStrikeWindow = -1;
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+    };
+    const handleContextRestored = () => {
+      contextLost = false;
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost, false);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
+
+    const handleResize = () => {
+      if (!container || disposed) return;
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      const mobileNow = window.innerWidth < 768;
+      const nextRatio = isSoftwareGl
+        ? 1
+        : Math.min(window.devicePixelRatio || 1, mobileNow ? 1.5 : 2);
+      renderer.setPixelRatio(nextRatio);
+      renderer.setSize(w, h, false);
+      fogUniforms.uResolution.value.set(w, h);
+      particleUniforms.uPixelRatio.value = nextRatio;
+      particleCamera.aspect = w / h;
+      particleCamera.updateProjectionMatrix();
+    };
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    const afterDraw = (cb: () => void) => {
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      if (!gl || typeof gl.fenceSync !== 'function') {
+        frameId = window.setTimeout(cb, 90);
+        return;
+      }
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (disposed) {
+          if (sync) gl.deleteSync(sync);
+          return;
+        }
+        const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (status === gl.UNSIGNALED) {
+          frameId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          frameId = window.setTimeout(cb, 80);
+        }
+      };
+      frameId = window.setTimeout(poll, 5);
+    };
+
+    const renderFrame = () => {
+      if (disposed) return;
+
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+      lastTimestamp = now;
+
+      if (!prefersReducedMotion) {
+        elapsed += dt;
+      }
+
+      const st = stateRef.current;
+
+      // Smooth pointer parallax with frame-rate independent exponential damping
+      const damp = 1 - Math.exp(-5.0 * dt);
+      smoothPointerX += (st.pointerX - smoothPointerX) * damp;
+      smoothPointerY += (st.pointerY - smoothPointerY) * damp;
+
+      // Combine scheduled periodic ambient storm lightning with intro scripted flashes
+      const ambientFlash = prefersReducedMotion
+        ? 0
+        : evaluateStormLightning(elapsed);
+      const lightning = Math.max(ambientFlash, st.introLightning);
+
+      // Fire thunder audio hook once per lightning cycle peak
+      const strikeCycle = Math.floor(elapsed / 9.5);
+      if (ambientFlash > 0.82 && strikeCycle !== lastStrikeWindow) {
+        lastStrikeWindow = strikeCycle;
+        strikeCallbackRef.current?.(0.75);
+      }
+
+      fogUniforms.uTime.value = elapsed;
+      fogUniforms.uMistVortex.value = st.mistVortex;
+      fogUniforms.uPortalFlash.value = st.portalFlash;
+      fogUniforms.uIntroReveal.value = st.introReveal;
+      fogUniforms.uLightning.value = lightning;
+      fogUniforms.uCastlePresence.value = st.castlePresence;
+      fogUniforms.uPointer.value.set(smoothPointerX, smoothPointerY);
+
+      particleUniforms.uTime.value = elapsed;
+      particleUniforms.uMistVortex.value = st.mistVortex;
+      particleUniforms.uIntroReveal.value = st.introReveal;
+
+      particleCamera.position.x = smoothPointerX * 0.35;
+      particleCamera.position.y = smoothPointerY * 0.22;
+
+      if (!contextLost && !document.hidden) {
+        renderer.clear();
+        renderer.render(fogScene, fogCamera);
+        renderer.render(particleScene, particleCamera);
+      }
+
+      if (prefersReducedMotion) {
+        return;
+      }
+
+      if (isSoftwareGl) {
+        afterDraw(renderFrame);
+      } else {
+        frameId = window.requestAnimationFrame(renderFrame);
+      }
+    };
+
+    renderFrame();
+
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
+      window.removeEventListener('resize', handleResize);
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
+
+      fogGeometry.dispose();
+      fogMaterial.dispose();
+      particleGeometry.dispose();
+      particleMaterial.dispose();
+      renderer.dispose();
+
+      if (canvas.parentNode === container) {
+        container.removeChild(canvas);
+      }
+    };
+  }, [stateRef]);
+
+  return (
+    <div
+      ref={mountRef}
+      className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+      aria-hidden="true"
+    />
+  );
+}
