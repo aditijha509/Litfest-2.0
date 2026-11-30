@@ -10,13 +10,20 @@ import { ChevronDown } from 'lucide-react';
 import WebGLAtmosphere, {
   type AtmosphereRuntimeState,
 } from '@/components/WebGLAtmosphere';
+import AlohomoraPortalCanvas, {
+  type AlohomoraPortalHandle,
+} from '@/components/AlohomoraPortalCanvas';
 import ElysiumTitle from '@/components/ElysiumTitle';
+import AboutPlaque, { ABOUT_INK_LINES } from '@/components/AboutPlaque';
 import TopNavBar from '@/components/TopNavBar';
 import { GothicAmbienceEngine } from '@/lib/ambientAudio';
 import {
   CHAPTER_SCROLL_TARGETS,
+  clamp01,
   computeNormalizedScrollProgress,
   computePortalFrameLayout,
+  easeOutCubic,
+  evaluateInkLineReveal,
   evaluateLetterEmergence,
   evaluateScrollChoreography,
   type PortalFrameLayout,
@@ -40,8 +47,7 @@ export default function ScrollExperience() {
   // Refs for GPU compositor-only DOM updates (zero React setState on scroll/60fps loop)
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const alohomoraContainerRef = useRef<HTMLDivElement | null>(null);
-  const alohomoraScaleRef = useRef<HTMLDivElement | null>(null);
+  const alohomoraPortalRef = useRef<AlohomoraPortalHandle | null>(null);
   const keyholeOverlayRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
   const castleLayerRef = useRef<HTMLDivElement | null>(null);
@@ -52,6 +58,11 @@ export default function ScrollExperience() {
   const subtitleWrapRef = useRef<HTMLDivElement | null>(null);
   const scrollHintRef = useRef<HTMLDivElement | null>(null);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
+  const chamberHallRef = useRef<HTMLDivElement | null>(null);
+  const plaqueLayerRef = useRef<HTMLDivElement | null>(null);
+  const plaqueCardRef = useRef<HTMLDivElement | null>(null);
+  const inkLineRefs = useRef<(HTMLElement | null)[]>([]);
+  const inkDividerRef = useRef<HTMLDivElement | null>(null);
 
   // Scary intro overlay refs
   const introVeilRef = useRef<HTMLDivElement | null>(null);
@@ -73,6 +84,7 @@ export default function ScrollExperience() {
     introReveal: autostart ? 1 : 0,
     introLightning: 0,
     castlePresence: 0,
+    chamberDepth: 0,
     pointerX: 0,
     pointerY: 0,
   });
@@ -92,21 +104,16 @@ export default function ScrollExperience() {
     atmosphereStateRef.current.mistVortex = stage.mistVortex;
     atmosphereStateRef.current.portalFlash = stage.portalFlashIntensity;
     atmosphereStateRef.current.castlePresence = stage.castleOpacity;
+    atmosphereStateRef.current.chamberDepth = stage.chamberDepth;
 
     // Update optional Web Audio wind howl pitch with vortex speed
     audioRef.current?.setWindIntensity(stage.mistVortex);
 
-    // 1. ALOHOMORA portal zoom centered on the middle "O"
-    if (alohomoraContainerRef.current) {
-      alohomoraContainerRef.current.style.opacity = String(
-        stage.alohomoraOpacity,
-      );
-      alohomoraContainerRef.current.style.visibility =
-        stage.alohomoraOpacity <= 0.005 ? 'hidden' : 'visible';
-    }
-    if (alohomoraScaleRef.current) {
-      alohomoraScaleRef.current.style.transform = `scale3d(${stage.alohomoraScale}, ${stage.alohomoraScale}, 1)`;
-    }
+    // 1. ALOHOMORA portal zoom rendered onto fixed viewport-sized GPU canvas
+    alohomoraPortalRef.current?.renderPortal(
+      stage.alohomoraScale,
+      stage.alohomoraOpacity,
+    );
 
     // 2. Radial keyhole shadow & emerald handoff flash
     if (keyholeOverlayRef.current) {
@@ -120,31 +127,35 @@ export default function ScrollExperience() {
       );
     }
 
-    // 3. Gothic castle artwork emerging through the parting storm
+    // 3. Gothic castle artwork emerging through the parting storm, then pushing into warm hall
     if (castleLayerRef.current) {
       castleLayerRef.current.style.opacity = String(stage.castleOpacity);
       castleLayerRef.current.style.visibility =
         stage.castleOpacity <= 0.005 ? 'hidden' : 'visible';
     }
     if (castleImageWrapRef.current) {
-      castleImageWrapRef.current.style.transform = `translate3d(0, ${stage.castleOffsetYPercent}%, 0) scale3d(${stage.castleScale}, ${stage.castleScale}, 1)`;
+      const safeCastleScale =
+        typeof window !== 'undefined' && window.innerWidth < 768
+          ? Math.min(stage.castleScale, 2.15)
+          : stage.castleScale;
+      castleImageWrapRef.current.style.transform = `translate3d(0, ${stage.castleOffsetYPercent}%, 0) scale3d(${safeCastleScale}, ${safeCastleScale}, 1)`;
     }
 
-    // 4. Literary Club crest crowning the castle sky
+    // 4. Literary Club crest crowning the castle sky (exits cleanly into hall)
     if (crestWrapRef.current) {
-      const yShift = (1 - stage.crestReveal) * -18;
+      const yShift = (1 - stage.crestReveal) * -18 + stage.elysiumOffsetY * 0.5;
       crestWrapRef.current.style.opacity = String(stage.crestReveal);
       crestWrapRef.current.style.transform = `translate3d(0, ${yShift}px, 0) scale3d(${0.92 + stage.crestReveal * 0.08}, ${0.92 + stage.crestReveal * 0.08}, 1)`;
+      crestWrapRef.current.style.visibility =
+        stage.crestReveal <= 0.005 ? 'hidden' : 'visible';
     }
 
-    // 5. Forged Harry-P "Elysium" title letter-by-letter emergence
+    // 5. Forged Harry-P "Elysium" title letter-by-letter emergence & graceful upward exit
     if (elysiumGroupRef.current) {
-      elysiumGroupRef.current.style.opacity = String(
-        stage.elysiumReveal > 0.005 ? 1 : 0,
-      );
-      elysiumGroupRef.current.style.transform = `scale3d(${stage.elysiumScale}, ${stage.elysiumScale}, 1)`;
+      elysiumGroupRef.current.style.opacity = String(stage.elysiumGroupOpacity);
+      elysiumGroupRef.current.style.transform = `translate3d(0, ${stage.elysiumOffsetY}px, 0) scale3d(${stage.elysiumScale}, ${stage.elysiumScale}, 1)`;
       elysiumGroupRef.current.style.visibility =
-        stage.elysiumReveal <= 0.005 ? 'hidden' : 'visible';
+        stage.elysiumGroupOpacity <= 0.005 ? 'hidden' : 'visible';
     }
 
     const letters = elysiumLetterRefs.current;
@@ -156,23 +167,72 @@ export default function ScrollExperience() {
       el.style.transform = `translate3d(${l.translateX}px, ${l.translateY}px, 0) scale3d(${l.scale}, ${l.scale}, 1)`;
     }
 
-    // 6. Literary Club MedievalSharp subtitle & action
+    // 6. Literary Club MedievalSharp Elysium subtitle & continue cue
     if (subtitleWrapRef.current) {
       const subY = (1 - stage.subtitleReveal) * 20;
       subtitleWrapRef.current.style.opacity = String(stage.subtitleReveal);
       subtitleWrapRef.current.style.transform = `translate3d(0, ${subY}px, 0)`;
       subtitleWrapRef.current.style.pointerEvents =
         stage.subtitleReveal > 0.7 ? 'auto' : 'none';
+      subtitleWrapRef.current.style.visibility =
+        stage.subtitleReveal <= 0.005 ? 'hidden' : 'visible';
     }
 
-    // 7. Initial "Scroll to unlock" prompt
+    // 7. ACT IV: Emerald gothic sanctuary backdrop, arched About plaque & magical ink writing
+    if (chamberHallRef.current) {
+      chamberHallRef.current.style.opacity = String(stage.chamberDepth);
+      chamberHallRef.current.style.visibility =
+        stage.chamberDepth <= 0.005 ? 'hidden' : 'visible';
+    }
+    if (plaqueLayerRef.current) {
+      plaqueLayerRef.current.style.opacity = String(stage.plaqueReveal);
+      plaqueLayerRef.current.style.visibility =
+        stage.plaqueReveal <= 0.005 ? 'hidden' : 'visible';
+      plaqueLayerRef.current.style.pointerEvents =
+        stage.plaqueReveal > 0.65 ? 'auto' : 'none';
+    }
+    if (plaqueCardRef.current) {
+      plaqueCardRef.current.style.transform = `translate3d(0, ${stage.plaqueOffsetY}px, 0) scale3d(${stage.plaqueScale}, ${stage.plaqueScale}, 1)`;
+    }
+
+    // Scroll-scrubbed magical ink-seep reveal across About heading, quill divider, and copy
+    if (inkDividerRef.current) {
+      const dividerScale = easeOutCubic(clamp01(stage.inkReveal * 2.4));
+      inkDividerRef.current.style.transform = `scaleX(${dividerScale})`;
+      inkDividerRef.current.style.opacity = String(dividerScale);
+    }
+
+    const inkLines = inkLineRefs.current;
+    const totalInkLines = ABOUT_INK_LINES.length;
+    for (let i = 0; i < totalInkLines; i++) {
+      const el = inkLines[i];
+      if (!el) continue;
+      const ink = evaluateInkLineReveal(stage.inkReveal, i, totalInkLines);
+      el.style.opacity = String(ink.opacity);
+      el.style.transform = `translate3d(0, ${ink.translateY}px, 0)`;
+
+      if (ink.progress <= 0.005 || ink.progress >= 0.995) {
+        el.style.maskImage = 'none';
+        el.style.removeProperty('-webkit-mask-image');
+        el.style.filter = 'none';
+      } else {
+        const midPct = ((ink.maskSolidPct + ink.maskFadePct) * 0.5).toFixed(1);
+        const gradient = `linear-gradient(96deg, #000 0%, #000 ${ink.maskSolidPct}%, rgba(0, 0, 0, 0.42) ${midPct}%, transparent ${ink.maskFadePct}%)`;
+        el.style.maskImage = gradient;
+        el.style.setProperty('-webkit-mask-image', gradient);
+        const blurPx = (ink.wetSheen * 1.4).toFixed(2);
+        el.style.filter = blurPx === '0.00' ? 'none' : `blur(${blurPx}px)`;
+      }
+    }
+
+    // 8. Initial "Scroll to unlock" prompt
     if (scrollHintRef.current) {
       scrollHintRef.current.style.opacity = String(stage.scrollHintOpacity);
       scrollHintRef.current.style.visibility =
         stage.scrollHintOpacity <= 0.01 ? 'hidden' : 'visible';
     }
 
-    // 8. Hairline vertical progress indicator
+    // 9. Hairline vertical progress indicator
     if (progressFillRef.current) {
       progressFillRef.current.style.transform = `scaleY(${Math.max(0.03, stage.progress)})`;
     }
@@ -379,6 +439,8 @@ export default function ScrollExperience() {
 
   // Main Lenis + GSAP ScrollTrigger 60fps locked scroll pipeline
   useEffect(() => {
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
@@ -517,6 +579,13 @@ export default function ScrollExperience() {
     audioRef.current?.triggerThunder(intensity);
   }, []);
 
+  const handleRegisterInkLine = useCallback(
+    (index: number, el: HTMLElement | null) => {
+      inkLineRefs.current[index] = el;
+    },
+    [],
+  );
+
   return (
     <div className="relative bg-[#040d0e] text-[#e2eceb]">
       <TopNavBar
@@ -527,10 +596,10 @@ export default function ScrollExperience() {
         onJumpToChapter={handleJumpToChapter}
       />
 
-      {/* Scroll runway driving GSAP ScrollTrigger pinned choreography */}
+      {/* Scroll runway driving GSAP ScrollTrigger pinned 4-act choreography */}
       <main
         ref={runwayRef}
-        className="relative h-[420svh] w-full"
+        className="relative h-[640svh] w-full"
         data-testid="scroll-runway"
       >
         {/* Fixed viewport stage prevents iOS/Android address-bar & rubber-band scroll-back cutoffs */}
@@ -539,7 +608,7 @@ export default function ScrollExperience() {
           data-chapter={activeChapter}
           data-intro-done={introComplete ? 'true' : 'false'}
           data-progress="0.000"
-          className="fixed inset-0 h-dvh w-full overflow-hidden bg-[#040d0e]"
+          className="fixed inset-0 h-dvh w-full overflow-hidden bg-[#040d0e] touch-pan-y"
         >
           {/* LAYER 1: Dark Gothic Castle (emerges after plunging through the O) */}
           <div
@@ -574,53 +643,11 @@ export default function ScrollExperience() {
             />
           </div>
 
-          {/* LAYER 2: ALOHOMORA Portal zooming precisely into the center of the middle "O" */}
-          <div
-            ref={alohomoraContainerRef}
-            className="absolute inset-0 z-15 flex items-center justify-center overflow-hidden bg-[#061517]"
-            style={{ opacity: 1 }}
-          >
-            {/* Subtle matching emerald atmosphere only visible if tall phone exceeds 9:16 height */}
-            {portalLayout.needsVerticalFeather && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(ellipse at 50% 50%, rgba(16, 46, 48, 0.45) 0%, #061517 65%, #040d0e 100%)',
-                }}
-              />
-            )}
-
-            <div
-              ref={alohomoraScaleRef}
-              className="relative shrink-0 will-change-transform"
-              style={{
-                width: `${portalLayout.widthPx}px`,
-                height: `${portalLayout.heightPx}px`,
-                transformOrigin: `${portalLayout.focalPoint.originXPercent}% ${portalLayout.focalPoint.originYPercent}%`,
-                ...(portalLayout.needsVerticalFeather
-                  ? {
-                      maskImage:
-                        'linear-gradient(to bottom, transparent 0%, black 7%, black 93%, transparent 100%)',
-                      WebkitMaskImage:
-                        'linear-gradient(to bottom, transparent 0%, black 7%, black 93%, transparent 100%)',
-                    }
-                  : {}),
-              }}
-            >
-              <Image
-                key={portalLayout.imageSrc}
-                src={portalLayout.imageSrc}
-                alt="Alohomora engraved gothic plaque surrounded by Literary Club arcane crests"
-                fill
-                priority
-                sizes="100vw"
-                referrerPolicy="no-referrer"
-                className="object-cover"
-              />
-            </div>
-          </div>
+          {/* LAYER 2: GPU-safe Viewport Canvas ALOHOMORA Portal zooming precisely into the middle "O" */}
+          <AlohomoraPortalCanvas
+            ref={alohomoraPortalRef}
+            layout={portalLayout}
+          />
 
           {/* LAYER 3: Keyhole tunnel shadow & subtle emerald storm flash at O -> Castle transition */}
           <div
@@ -690,15 +717,68 @@ export default function ScrollExperience() {
               <p className="mt-2 text-base sm:text-xl italic text-[#dceae9] text-balance leading-relaxed">
                 Where ancient ink awakens in the storm, and every chapter unlocks a hidden realm.
               </p>
-              <div className="mt-5 flex items-center gap-4">
+              <div className="mt-4 flex flex-col items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleJumpToChapter('alohomora')}
-                  className="min-h-[44px] px-5 py-2 font-[family-name:var(--font-medieval)] text-sm tracking-wider text-[#e8f4f3] bg-[#0d2426]/90 hover:bg-[#173b3e] border border-[#6c9c9a]/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap cursor-pointer"
+                  onClick={() => handleJumpToChapter('about')}
+                  className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2 font-[family-name:var(--font-medieval)] text-sm tracking-wider text-[#e8f4f3] bg-[#0d2426]/90 hover:bg-[#173b3e] active:scale-[0.97] border border-[#6c9c9a]/50 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap cursor-pointer [-webkit-tap-highlight-color:transparent]"
                 >
-                  Return to Alohomora
+                  <span>Enter the Castle</span>
+                  <ChevronDown className="h-4 w-4 text-[#96c0be]" aria-hidden="true" />
                 </button>
               </div>
+            </div>
+          </div>
+
+          {/* LAYER 5B: ACT IV — Nocturnal Emerald Castle Sanctuary Atmospheric Scrim */}
+          <div
+            ref={chamberHallRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-14 overflow-hidden will-change-opacity"
+            style={{ opacity: 0, visibility: 'hidden' }}
+          >
+            {/* Deep moonlit emerald sanctuary glaze letting the zoomed gothic castle glow softly behind */}
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse at 50% 34%, rgba(16, 52, 54, 0.72) 0%, rgba(7, 24, 26, 0.86) 52%, rgba(3, 10, 11, 0.96) 100%)',
+              }}
+            />
+            {/* Subtle gothic emerald stone lancet shadows & moonbeams */}
+            <div
+              className="absolute inset-0 opacity-35"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(90deg, rgba(102, 168, 164, 0.14) 0px, rgba(102, 168, 164, 0.14) 2px, transparent 2px, transparent 120px), radial-gradient(circle at 20% 32%, rgba(86, 162, 158, 0.22) 0%, transparent 40%), radial-gradient(circle at 80% 34%, rgba(86, 162, 158, 0.2) 0%, transparent 40%)',
+              }}
+            />
+            {/* Deep nocturnal vignette focusing all moonlight onto the emerald About plaque */}
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0) 24%, rgba(2, 8, 9, 0.84) 100%)',
+              }}
+            />
+          </div>
+
+          {/* LAYER 5C: ACT IV — Emerald Gothic About Plaque with Magical Ink Text */}
+          <div
+            ref={plaqueLayerRef}
+            className="absolute inset-0 z-32 flex items-center justify-center px-3 sm:px-6 pt-16 pb-6 will-change-opacity"
+            style={{ opacity: 0, visibility: 'hidden', pointerEvents: 'none' }}
+          >
+            <div
+              ref={plaqueCardRef}
+              className="w-full flex justify-center will-change-transform"
+              style={{ transform: 'translate3d(0, 38px, 0) scale3d(0.87, 0.87, 1)' }}
+            >
+              <AboutPlaque
+                onBackToElysium={() => handleJumpToChapter('elysium')}
+                onRegisterInkLine={handleRegisterInkLine}
+                inkDividerRef={inkDividerRef}
+              />
             </div>
           </div>
 

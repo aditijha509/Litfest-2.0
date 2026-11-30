@@ -1,9 +1,9 @@
-export type ScrollChapterId = 'alohomora' | 'passage' | 'elysium';
+export type ScrollChapterId = 'alohomora' | 'passage' | 'elysium' | 'about';
 
 export interface PortalFocalPoint {
-  /** Horizontal focal percentage inside the 1920x1080 Alohomora artwork */
+  /** Horizontal focal percentage inside the Alohomora artwork */
   originXPercent: number;
-  /** Vertical focal percentage inside the 1920x1080 Alohomora artwork */
+  /** Vertical focal percentage inside the Alohomora artwork */
   originYPercent: number;
 }
 
@@ -45,22 +45,53 @@ export interface ScrollStageValues {
   portalFlashIntensity: number;
   /** Opacity of the gothic castle artwork */
   castleOpacity: number;
-  /** Gentle cinematic zoom-out settle on the castle artwork */
+  /** Smooth castle scale: gentle settle on entry, then deep smooth zoom into the keep */
   castleScale: number;
-  /** Vertical parallax offset in % for castle depth */
+  /** Vertical parallax offset in % tracking smoothly toward the castle spire/windows */
   castleOffsetYPercent: number;
-  /** Reveal progress [0, 1] for the Literary Club crest */
+  /** Normalized smooth zoom-into-castle progress [0, 1] during Act III -> Act IV */
+  castleZoomProgress: number;
+  /** Reveal progress [0, 1] for the Literary Club crest (glides out during castle zoom) */
   crestReveal: number;
-  /** Reveal progress [0, 1] for the forged Harry-P style "Elysium" title */
+  /** Reveal progress [0, 1] for the forged Harry-P "Elysium" title letters */
   elysiumReveal: number;
-  /** Overall scale for the "Elysium" Harry Potter title emergence */
+  /** Opacity multiplier for the entire Elysium overlay */
+  elysiumGroupOpacity: number;
+  /** Overall scale for the "Elysium" Harry Potter title emergence & exit */
   elysiumScale: number;
-  /** Reveal progress [0, 1] for MedievalSharp literary subtitle & scroll cue */
+  /** Vertical drift in px as Elysium glides smoothly away into the castle zoom */
+  elysiumOffsetY: number;
+  /** Reveal progress [0, 1] for MedievalSharp Elysium subtitle */
   subtitleReveal: number;
-  /** WebGL mist vortex intensity [0, 1] peaking during the keyhole rush */
+  /** WebGL mist vortex intensity [0, 1] peaking during the keyhole rush and castle dive */
   mistVortex: number;
   /** Opacity of the initial "Scroll to unlock" hint */
   scrollHintOpacity: number;
+  /** Deep emerald castle-interior sanctuary atmosphere progress [0, 1] */
+  chamberDepth: number;
+  /** Reveal progress [0, 1] for the carved emerald About plaque */
+  plaqueReveal: number;
+  /** GPU scale for the About plaque emergence */
+  plaqueScale: number;
+  /** Vertical slide in px for the About plaque emergence */
+  plaqueOffsetY: number;
+  /** Scroll-scrubbed magical ink writing progress [0, 1] across About copy */
+  inkReveal: number;
+}
+
+export interface InkLineReveal {
+  /** Normalized progress [0, 1] for this line/clause */
+  progress: number;
+  /** Overall line opacity [0, 1] */
+  opacity: number;
+  /** Subtle vertical ink-soak settle in px */
+  translateY: number;
+  /** Percentage where solid inked text ends (used for soft feathered ink-seep mask) */
+  maskSolidPct: number;
+  /** Percentage where feathered wet ink edge fades to transparent */
+  maskFadePct: number;
+  /** Transient wet-ink shimmer intensity peaking mid-write and drying to 0 at rest */
+  wetSheen: number;
 }
 
 export interface PortalFrameLayout {
@@ -104,7 +135,12 @@ export function easeOutCubic(t: number): number {
 
 export function easeInOutSine(t: number): number {
   const c = clamp01(t);
-  return -(Math.cos(Math.PI * c) - 1) / 2;
+  return (1 - Math.cos(Math.PI * c)) / 2;
+}
+
+export function easeInOutCubic(t: number): number {
+  const c = clamp01(t);
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
 }
 
 /**
@@ -152,6 +188,49 @@ export function computePortalFrameLayout(
   };
 }
 
+export interface CanvasPortalDrawParams {
+  drawX: number;
+  drawY: number;
+  drawW: number;
+  drawH: number;
+  frameTop: number;
+  frameBottom: number;
+}
+
+/**
+ * Computes the exact destination rectangle for drawing the ALOHOMORA image onto a
+ * fixed viewport-sized GPU canvas while zooming smoothly around the middle "O".
+ * Eliminates mobile Chromium/Brave CSS scale3d(26x) + mask-image tile eviction bugs.
+ */
+export function computeCanvasPortalDrawParams(
+  viewportWidth: number,
+  viewportHeight: number,
+  layout: PortalFrameLayout,
+  scale: number,
+): CanvasPortalDrawParams {
+  const safeScale = Math.max(1, Number.isFinite(scale) ? scale : 1);
+  const frameLeft = (viewportWidth - layout.widthPx) / 2;
+  const frameTop = (viewportHeight - layout.heightPx) / 2;
+  const pivotX =
+    frameLeft + layout.widthPx * (layout.focalPoint.originXPercent / 100);
+  const pivotY =
+    frameTop + layout.heightPx * (layout.focalPoint.originYPercent / 100);
+
+  const drawW = layout.widthPx * safeScale;
+  const drawH = layout.heightPx * safeScale;
+  const drawX = pivotX - (pivotX - frameLeft) * safeScale;
+  const drawY = pivotY - (pivotY - frameTop) * safeScale;
+
+  return {
+    drawX,
+    drawY,
+    drawW,
+    drawH,
+    frameTop,
+    frameBottom: frameTop + layout.heightPx,
+  };
+}
+
 /**
  * Maps raw window scrollY + document/runway metrics into a clean [0, 1] progress,
  * snapping within 2px of the top or bottom bounds so mobile momentum / rubber-band
@@ -169,8 +248,12 @@ export function computeNormalizedScrollProgress(
 }
 
 /**
- * Deterministic scroll choreography evaluator mapping normalized scroll [0, 1]
- * to every visual layer's compositor-only transform and opacity values.
+ * Deterministic 4-act scroll choreography evaluator mapping normalized scroll [0, 1]:
+ *   Act I    [0.00 - 0.16]: Alohomora resting & tension pull
+ *   Act II   [0.16 - 0.40]: Zoom into the middle "O" & emerald portal handoff
+ *   Act III  [0.40 - 0.66]: Gothic Castle & "Elysium" Harry Potter reveal
+ *   Act IV-A [0.66 - 0.84]: Smooth camera zoom deep into the gothic castle keep
+ *   Act IV-B [0.80 - 1.00]: Emerald About plaque emergence & ink-seep text reveal
  */
 export function evaluateScrollChoreography(
   rawProgress: number,
@@ -179,58 +262,88 @@ export function evaluateScrollChoreography(
   const progress = clamp01(rawProgress);
 
   let chapter: ScrollChapterId = 'alohomora';
-  if (progress >= 0.66) {
+  if (progress >= 0.76) {
+    chapter = 'about';
+  } else if (progress >= 0.44) {
     chapter = 'elysium';
-  } else if (progress >= 0.3) {
+  } else if (progress >= 0.18) {
     chapter = 'passage';
   }
 
-  // Gentle breathing pull from 0 -> 0.12, then dramatic dive into "O" from 0.12 -> 0.58
-  const subtlePreZoom = remap(progress, 0, 0.12, 1, 1.08);
-  const diveT = clamp01((progress - 0.12) / (0.58 - 0.12));
+  // ACT I & II: Breathing pull [0 -> 0.07], then dive into "O" [0.07 -> 0.38]
+  const subtlePreZoom = remap(progress, 0, 0.07, 1, 1.08);
+  const diveT = clamp01((progress - 0.07) / (0.38 - 0.07));
   const alohomoraScale =
-    progress <= 0.12
+    progress <= 0.07
       ? subtlePreZoom
       : 1.08 + easeInExpoLike(diveT) * (maxZoomScale - 1.08);
 
-  // Alohomora stays sharp through most of the O dive, then dissolves cleanly into the castle
-  const alohomoraOpacity = 1 - easeInOutSine(remap(progress, 0.46, 0.61, 0, 1));
+  const alohomoraOpacity = 1 - easeInOutSine(remap(progress, 0.31, 0.41, 0, 1));
 
-  // Radial keyhole shadow tightens during the zoom, then opens as castle emerges
-  const keyholeIn = easeInOutSine(remap(progress, 0.18, 0.48, 0, 1));
-  const keyholeOut = easeInOutSine(remap(progress, 0.56, 0.72, 0, 1));
+  // Keyhole tunnel shadow peaks during O plunge
+  const keyholeIn = easeInOutSine(remap(progress, 0.12, 0.32, 0, 1));
+  const keyholeOut = easeInOutSine(remap(progress, 0.37, 0.48, 0, 1));
   const keyholeShadowOpacity = clamp01(keyholeIn * (1 - keyholeOut));
 
-  // Subtle emerald stormlight flash right at the handoff (peak at 0.56)
-  const flashRise = remap(progress, 0.48, 0.56, 0, 1);
-  const flashFall = remap(progress, 0.56, 0.68, 1, 0);
+  // Subtle emerald stormlight flash right at the O -> Castle handoff (peak at 0.37)
+  const flashRise = remap(progress, 0.32, 0.37, 0, 1);
+  const flashFall = remap(progress, 0.37, 0.46, 1, 0);
   const portalFlashIntensity =
-    progress < 0.56 ? easeInOutSine(flashRise) : easeInOutSine(flashFall);
+    progress < 0.37 ? easeInOutSine(flashRise) : easeInOutSine(flashFall);
 
-  // Gothic castle enters smoothly as the O dissolves
-  const castleEnter = easeOutCubic(remap(progress, 0.5, 0.72, 0, 1));
-  const castleOpacity = castleEnter;
-  const castleScale = 1.18 - 0.16 * easeOutCubic(remap(progress, 0.5, 0.96, 0, 1));
+  // ACT III -> ACT IV-A: Gothic castle enters [0.34 -> 0.49], settles cleanly, then
+  // smoothly zooms deep into the glowing castle keep [0.66 -> 0.88]
+  const castleEnter = easeOutCubic(remap(progress, 0.34, 0.49, 0, 1));
+  const castleZoomProgress = easeInOutCubic(remap(progress, 0.66, 0.88, 0, 1));
+  const chamberDepth = easeInOutSine(remap(progress, 0.74, 0.89, 0, 1));
+
+  // Keep a moody emerald silhouette of the zoomed castle visible behind the About plaque
+  const castleOpacity = clamp01(castleEnter * (1 - chamberDepth * 0.68));
+
+  const castleSettleScale =
+    1.18 - 0.16 * easeOutCubic(remap(progress, 0.34, 0.62, 0, 1));
+  const castleScale = castleSettleScale + castleZoomProgress * 1.58;
   const castleOffsetYPercent =
-    4 - 4 * easeOutCubic(remap(progress, 0.5, 0.96, 0, 1));
+    4 - 4 * easeOutCubic(remap(progress, 0.34, 0.62, 0, 1)) - castleZoomProgress * 4.5 || 0;
 
-  // Literary Club crest crowns the top sky smoothly
-  const crestReveal = easeOutCubic(remap(progress, 0.64, 0.82, 0, 1));
+  // Literary Club crest crowns the castle [0.43 -> 0.56], glides away into castle zoom [0.66 -> 0.75]
+  const crestIn = easeOutCubic(remap(progress, 0.43, 0.56, 0, 1));
+  const elysiumExit = easeInOutSine(remap(progress, 0.66, 0.76, 0, 1));
+  const crestReveal = clamp01(crestIn * (1 - elysiumExit));
 
-  // Elysium Harry Potter style title emerges dramatically out of the storm mist
-  const elysiumReveal = easeOutCubic(remap(progress, 0.68, 0.9, 0, 1));
-  const elysiumScale = 0.8 + 0.2 * elysiumReveal;
+  // Forged Harry-P "Elysium" title letters emerge [0.46 -> 0.59], hold cleanly [0.59 -> 0.66],
+  // then glide forward & dissolve as the camera plunges smoothly into the castle [0.66 -> 0.76]
+  const elysiumReveal = easeOutCubic(remap(progress, 0.46, 0.59, 0, 1));
+  const elysiumGroupOpacity = clamp01(
+    (elysiumReveal > 0.005 ? 1 : 0) * (1 - elysiumExit),
+  );
+  const elysiumScale = 0.8 + 0.2 * elysiumReveal + elysiumExit * 0.16;
+  const elysiumOffsetY = -elysiumExit * 38 || 0;
 
-  // Subtitle and bottom Literary Club whisper appear once Elysium settles
-  const subtitleReveal = easeOutCubic(remap(progress, 0.82, 0.96, 0, 1));
+  // Subtitle appears cleanly [0.53 -> 0.61] and exits smoothly before the castle dive [0.66 -> 0.74]
+  const subtitleIn = easeOutCubic(remap(progress, 0.53, 0.61, 0, 1));
+  const subtitleExit = easeInOutSine(remap(progress, 0.66, 0.74, 0, 1));
+  const subtitleReveal = clamp01(subtitleIn * (1 - subtitleExit));
 
-  // WebGL vortex peaks while plunging through the O
-  const vortexUp = easeInOutSine(remap(progress, 0.16, 0.52, 0, 1));
-  const vortexDown = easeInOutSine(remap(progress, 0.54, 0.78, 0, 1));
-  const mistVortex = clamp01(vortexUp * (1 - vortexDown));
+  // ACT IV-B: Carved Emerald & Silver-Verdigris About Plaque emerges [0.78 -> 0.89]
+  const plaqueReveal = easeOutCubic(remap(progress, 0.78, 0.89, 0, 1));
+  const plaqueScale = 0.87 + 0.13 * plaqueReveal;
+  const plaqueOffsetY = (1 - plaqueReveal) * 38 || 0;
 
-  // Scroll hint fades out promptly once scrolling begins
-  const scrollHintOpacity = 1 - clamp01(progress / 0.09);
+  // Magical ink writing sweeps smoothly across the About text [0.84 -> 0.99]
+  const inkReveal = clamp01((progress - 0.84) / (0.99 - 0.84));
+
+  // WebGL vortex peaks while plunging through the O, with a gentler swirl diving into the castle
+  const oVortexUp = easeInOutSine(remap(progress, 0.11, 0.35, 0, 1));
+  const oVortexDown = easeInOutSine(remap(progress, 0.37, 0.52, 0, 1));
+  const castleDiveUp = easeInOutSine(remap(progress, 0.67, 0.77, 0, 1));
+  const castleDiveDown = easeInOutSine(remap(progress, 0.78, 0.88, 0, 1));
+  const mistVortex = clamp01(
+    oVortexUp * (1 - oVortexDown) + 0.36 * castleDiveUp * (1 - castleDiveDown),
+  );
+
+  // Initial scroll hint fades promptly once scrolling starts
+  const scrollHintOpacity = 1 - clamp01(progress / 0.06);
 
   return {
     chapter,
@@ -242,12 +355,20 @@ export function evaluateScrollChoreography(
     castleOpacity,
     castleScale,
     castleOffsetYPercent,
+    castleZoomProgress,
     crestReveal,
     elysiumReveal,
+    elysiumGroupOpacity,
     elysiumScale,
+    elysiumOffsetY,
     subtitleReveal,
     mistVortex,
     scrollHintOpacity,
+    chamberDepth,
+    plaqueReveal,
+    plaqueScale,
+    plaqueOffsetY,
+    inkReveal,
   };
 }
 
@@ -264,7 +385,6 @@ export function evaluateLetterEmergence(
   const distFromCenter = Math.abs(letterIndex - centerIndex);
   const signedOffset = letterIndex - centerIndex;
 
-  // Center letters emerge slightly first, outer letters sweep inward
   const delay = distFromCenter * 0.075;
   const localT = easeOutCubic(
     clamp01((elysiumReveal - delay) / Math.max(0.25, 1 - delay * 1.15)),
@@ -279,12 +399,52 @@ export function evaluateLetterEmergence(
 }
 
 /**
+ * Computes sequential ink-seep reveal parameters for a line/clause inside the About plaque.
+ * Mimics dark enchanted quill ink soaking smoothly left-to-right into antique parchment-metal.
+ */
+export function evaluateInkLineReveal(
+  inkReveal: number,
+  lineIndex: number,
+  totalLines: number,
+): InkLineReveal {
+  const safeTotal = Math.max(1, totalLines);
+  const clamped = clamp01(inkReveal);
+
+  // Overlap consecutive ink strokes slightly so writing feels fluid and continuous
+  const windowSpan = safeTotal === 1 ? 1 : 0.34;
+  const start =
+    safeTotal === 1
+      ? 0
+      : (lineIndex / (safeTotal - 1)) * (1 - windowSpan);
+  const rawLocal = clamp01((clamped - start) / windowSpan);
+  const progress = easeInOutSine(rawLocal);
+
+  // Feathered wet-ink gradient sweeps from -24% -> 100% solid and 0% -> 126% transparent
+  const maskSolidPct = Math.round((-22 + progress * 124) * 10) / 10;
+  const maskFadePct = Math.round((progress * 126) * 10) / 10;
+  const opacity = easeOutCubic(clamp01(rawLocal * 1.45));
+  const translateY = ((1 - progress) * 5) || 0;
+  // Wet ink sheen peaks mid-stroke and dries cleanly to 0 when settled
+  const wetSheen = Math.sin(progress * Math.PI);
+
+  return {
+    progress,
+    opacity,
+    translateY,
+    maskSolidPct,
+    maskFadePct,
+    wetSheen,
+  };
+}
+
+/**
  * Target scroll progress values for chapter jump buttons.
  */
 export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   alohomora: 0,
-  passage: 0.44,
-  elysium: 1,
+  passage: 0.28,
+  elysium: 0.62,
+  about: 1,
 };
 
 /**
@@ -295,7 +455,6 @@ export function evaluateStormLightning(elapsedSeconds: number): number {
   const cycle = 9.5;
   const local = ((elapsedSeconds % cycle) + cycle) % cycle;
 
-  // Primary sharp flash at t = 6.2s, secondary dimmer after-flicker at t = 6.52s
   const pulse1 = Math.exp(-Math.pow((local - 6.2) / 0.085, 2));
   const pulse2 = 0.65 * Math.exp(-Math.pow((local - 6.52) / 0.14, 2));
   return clamp01(pulse1 + pulse2);

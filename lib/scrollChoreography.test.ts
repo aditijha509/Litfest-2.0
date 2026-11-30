@@ -6,8 +6,10 @@ import {
   ALOHOMORA_MOBILE_SRC,
   ALOHOMORA_O_FOCAL,
   CHAPTER_SCROLL_TARGETS,
+  computeCanvasPortalDrawParams,
   computeNormalizedScrollProgress,
   computePortalFrameLayout,
+  evaluateInkLineReveal,
   evaluateLetterEmergence,
   evaluateScrollChoreography,
   evaluateStormLightning,
@@ -41,6 +43,31 @@ test('desktop uses landscape tapestry cover while portrait mobile uses dedicated
   }
 });
 
+test('canvas portal draw params preserve exact middle-O screen anchor from 1x through 26x zoom on tall Android phones', () => {
+  const vw = 393;
+  const vh = 873;
+  const layout = computePortalFrameLayout(vw, vh);
+  const atRest = computeCanvasPortalDrawParams(vw, vh, layout, 1);
+  const atMaxZoom = computeCanvasPortalDrawParams(vw, vh, layout, 26);
+
+  assert.equal(atRest.drawW, layout.widthPx);
+  assert.equal(atRest.drawH, layout.heightPx);
+
+  const restPivotX =
+    atRest.drawX + atRest.drawW * (layout.focalPoint.originXPercent / 100);
+  const restPivotY =
+    atRest.drawY + atRest.drawH * (layout.focalPoint.originYPercent / 100);
+  const zoomPivotX =
+    atMaxZoom.drawX +
+    atMaxZoom.drawW * (layout.focalPoint.originXPercent / 100);
+  const zoomPivotY =
+    atMaxZoom.drawY +
+    atMaxZoom.drawH * (layout.focalPoint.originYPercent / 100);
+
+  assert.ok(Math.abs(restPivotX - zoomPivotX) < 0.001);
+  assert.ok(Math.abs(restPivotY - zoomPivotY) < 0.001);
+});
+
 test('scroll normalization snaps mobile rubber-band overscroll cleanly to exact 0 and 1', () => {
   assert.equal(computeNormalizedScrollProgress(-24, 3000, 800), 0);
   assert.equal(computeNormalizedScrollProgress(1.5, 3000, 800), 0);
@@ -49,46 +76,82 @@ test('scroll normalization snaps mobile rubber-band overscroll cleanly to exact 
   assert.ok(Math.abs(computeNormalizedScrollProgress(1100, 3000, 800) - 0.5) < 0.001);
 });
 
-test('scroll choreography progresses monotonically through Alohomora -> O Zoom -> Castle -> Elysium', () => {
+test('4-act choreography progresses smoothly through Alohomora -> O Zoom -> Elysium -> Castle Zoom -> Emerald About Ink', () => {
   const start = evaluateScrollChoreography(0);
-  const midZoom = evaluateScrollChoreography(0.42);
-  const transition = evaluateScrollChoreography(0.56);
-  const castleSettling = evaluateScrollChoreography(0.76);
-  const end = evaluateScrollChoreography(1);
+  const midZoom = evaluateScrollChoreography(0.28);
+  const handoff = evaluateScrollChoreography(0.37);
+  const elysiumPeak = evaluateScrollChoreography(0.62);
+  const castleZoomMid = evaluateScrollChoreography(0.77);
+  const aboutFinal = evaluateScrollChoreography(1);
 
+  // Act I: Alohomora
   assert.equal(start.chapter, 'alohomora');
   assert.equal(start.alohomoraScale, 1);
   assert.equal(start.alohomoraOpacity, 1);
   assert.equal(start.castleOpacity, 0);
-  assert.equal(start.elysiumReveal, 0);
-  assert.equal(start.scrollHintOpacity, 1);
+  assert.equal(start.castleZoomProgress, 0);
+  assert.equal(start.plaqueReveal, 0);
+  assert.equal(start.inkReveal, 0);
+  assert.equal(start.chamberDepth, 0);
 
-  // Mid zoom: diving into the O
+  // Act II: Plunging into O
   assert.equal(midZoom.chapter, 'passage');
   assert.ok(midZoom.alohomoraScale > 5, 'Should zoom aggressively into the O');
   assert.ok(midZoom.keyholeShadowOpacity > 0.5);
   assert.ok(midZoom.mistVortex > 0.5);
-  assert.equal(midZoom.scrollHintOpacity, 0);
 
-  // Handoff peak
-  assert.ok(transition.portalFlashIntensity > 0.8);
-  assert.ok(transition.castleOpacity > 0.1);
-  assert.ok(transition.alohomoraOpacity < 0.6);
+  // O -> Castle Handoff
+  assert.ok(handoff.portalFlashIntensity > 0.85);
+  assert.ok(handoff.castleOpacity > 0.1);
 
-  // Castle settled, Elysium emerging
-  assert.equal(castleSettling.chapter, 'elysium');
-  assert.equal(castleSettling.alohomoraOpacity, 0);
-  assert.equal(castleSettling.castleOpacity, 1);
-  assert.ok(castleSettling.elysiumReveal > 0.3 && castleSettling.elysiumReveal < 1);
+  // Act III: Elysium settled heroically over gothic castle
+  assert.equal(elysiumPeak.chapter, 'elysium');
+  assert.equal(elysiumPeak.alohomoraOpacity, 0);
+  assert.equal(elysiumPeak.castleOpacity, 1);
+  assert.equal(elysiumPeak.castleZoomProgress, 0);
+  assert.equal(elysiumPeak.crestReveal, 1);
+  assert.equal(elysiumPeak.elysiumReveal, 1);
+  assert.equal(elysiumPeak.elysiumGroupOpacity, 1);
+  assert.equal(elysiumPeak.subtitleReveal, 1);
+  assert.equal(elysiumPeak.plaqueReveal, 0);
+  assert.equal(elysiumPeak.inkReveal, 0);
 
-  // Final resting frame
-  assert.equal(end.chapter, 'elysium');
-  assert.equal(end.alohomoraOpacity, 0);
-  assert.equal(end.castleOpacity, 1);
-  assert.equal(end.crestReveal, 1);
-  assert.equal(end.elysiumReveal, 1);
-  assert.equal(end.elysiumScale, 1);
-  assert.equal(end.subtitleReveal, 1);
+  // Act IV-A: Smooth zoom deep into the gothic castle keep
+  assert.ok(castleZoomMid.castleZoomProgress > 0.4, 'Castle zoom should actively plunge inward');
+  assert.ok(castleZoomMid.castleScale > elysiumPeak.castleScale + 0.6, 'Castle should scale significantly larger during zoom');
+  assert.equal(castleZoomMid.elysiumGroupOpacity, 0);
+
+  // Act IV-B: Emerald About plaque & ink text settled cleanly
+  assert.equal(aboutFinal.chapter, 'about');
+  assert.equal(aboutFinal.castleZoomProgress, 1);
+  assert.ok(aboutFinal.castleScale > 2.5, 'Castle finishes zoomed deep into the keep');
+  assert.ok(aboutFinal.castleOpacity > 0.2, 'Zoomed emerald castle silhouette stays subtly atmospheric');
+  assert.equal(aboutFinal.chamberDepth, 1);
+  assert.equal(aboutFinal.plaqueReveal, 1);
+  assert.equal(aboutFinal.plaqueScale, 1);
+  assert.equal(aboutFinal.plaqueOffsetY, 0);
+  assert.equal(aboutFinal.inkReveal, 1);
+});
+
+test('ink-seep reveal writes earlier lines before later lines and settles completely crisp at 1', () => {
+  const startLine = evaluateInkLineReveal(0, 0, 5);
+  assert.equal(startLine.progress, 0);
+  assert.equal(startLine.opacity, 0);
+
+  const midFirst = evaluateInkLineReveal(0.35, 0, 5);
+  const midLast = evaluateInkLineReveal(0.35, 4, 5);
+  assert.ok(midFirst.progress > midLast.progress, 'First ink line must lead later lines');
+  assert.ok(midFirst.progress > 0.9);
+  assert.equal(midLast.progress, 0);
+
+  for (let i = 0; i < 5; i++) {
+    const done = evaluateInkLineReveal(1, i, 5);
+    assert.equal(done.progress, 1);
+    assert.equal(done.opacity, 1);
+    assert.equal(done.translateY, 0);
+    assert.ok(done.maskSolidPct >= 100);
+    assert.ok(Math.abs(done.wetSheen) < 0.001);
+  }
 });
 
 test('per-letter Elysium emergence reveals center letters before outer letters and settles cleanly at 1', () => {
@@ -110,5 +173,6 @@ test('storm lightning envelope stays dark most of the time and spikes cleanly on
   assert.ok(evaluateStormLightning(6.2) > 0.95);
   assert.ok(evaluateStormLightning(6.52) > 0.55);
   assert.equal(CHAPTER_SCROLL_TARGETS.alohomora, 0);
-  assert.equal(CHAPTER_SCROLL_TARGETS.elysium, 1);
+  assert.equal(CHAPTER_SCROLL_TARGETS.elysium, 0.62);
+  assert.equal(CHAPTER_SCROLL_TARGETS.about, 1);
 });

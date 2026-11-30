@@ -16,6 +16,7 @@ const NAV_CHAPTERS: { id: ScrollChapterId; label: string }[] = [
   { id: 'alohomora', label: 'Alohomora' },
   { id: 'passage', label: 'The Passage' },
   { id: 'elysium', label: 'Elysium' },
+  { id: 'about', label: 'About' },
 ];
 
 export default function TopNavBar({
@@ -27,7 +28,7 @@ export default function TopNavBar({
 }: TopNavBarProps) {
   return (
     <header
-      className="fixed inset-x-0 top-0 z-40 h-14 px-3 sm:px-8 flex items-center justify-between gap-2 sm:gap-8"
+      className="fixed inset-x-0 top-0 z-40 isolate transform-gpu min-h-14 pt-[env(safe-area-inset-top)] px-3 sm:px-8 flex items-center justify-between gap-2 sm:gap-8"
       style={{
         background:
           'linear-gradient(to bottom, rgba(4, 13, 14, 0.88) 0%, rgba(4, 13, 14, 0.44) 68%, rgba(4, 13, 14, 0) 100%)',
@@ -117,16 +118,28 @@ export default function TopNavBar({
           type="button"
           onClick={() =>
             onJumpToChapter(
-              activeChapter === 'elysium' ? 'alohomora' : 'elysium',
+              activeChapter === 'about'
+                ? 'alohomora'
+                : activeChapter === 'elysium'
+                  ? 'about'
+                  : 'elysium',
             )
           }
-          className="inline-flex items-center justify-center min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wider text-[#eaf5f4] bg-[#122e30]/90 hover:bg-[#1a4144] border border-[#5f8d8c]/45 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center min-h-[44px] px-2.5 sm:px-4 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wider text-[#eaf5f4] bg-[#122e30]/90 hover:bg-[#1a4144] active:scale-[0.97] border border-[#5f8d8c]/45 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap shrink-0 cursor-pointer [-webkit-tap-highlight-color:transparent]"
         >
           <span className="sm:hidden">
-            {activeChapter === 'elysium' ? 'Top' : 'Elysium'}
+            {activeChapter === 'about'
+              ? 'Top'
+              : activeChapter === 'elysium'
+                ? 'About'
+                : 'Elysium'}
           </span>
           <span className="hidden sm:inline">
-            {activeChapter === 'elysium' ? 'Back to Top' : 'Skip to Elysium'}
+            {activeChapter === 'about'
+              ? 'Back to Top'
+              : activeChapter === 'elysium'
+                ? 'About Club'
+                : 'Skip to Elysium'}
           </span>
         </button>
       </div>

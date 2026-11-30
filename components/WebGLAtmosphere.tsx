@@ -11,6 +11,7 @@ export interface AtmosphereRuntimeState {
   introReveal: number;
   introLightning: number;
   castlePresence: number;
+  chamberDepth: number;
   pointerX: number;
   pointerY: number;
 }
@@ -38,6 +39,7 @@ const FOG_FRAGMENT_SHADER = `
   uniform float uIntroReveal;
   uniform float uLightning;
   uniform float uCastlePresence;
+  uniform float uChamberDepth;
   uniform vec2 uPointer;
   uniform vec2 uResolution;
 
@@ -96,32 +98,33 @@ const FOG_FRAGMENT_SHADER = `
     float valleyMist = smoothstep(0.62, 0.0, uv.y) * (0.35 + uCastlePresence * 0.55);
     float upperStorm = smoothstep(0.35, 1.0, uv.y) * (0.35 + uLightning * 0.75);
 
-    // Palette matching Frame_2 and image_3 deep Slytherin/emerald gothic tones
-    vec3 abyssTeal = vec3(0.015, 0.055, 0.062);
-    vec3 eerieEmerald = vec3(0.085, 0.245, 0.24);
-    vec3 stormSilver = vec3(0.48, 0.72, 0.7);
+    // Unified nocturnal emerald palette deepening quietly inside the castle sanctuary
+    vec3 abyssTeal = mix(vec3(0.015, 0.055, 0.062), vec3(0.010, 0.044, 0.048), uChamberDepth);
+    vec3 eerieEmerald = mix(vec3(0.085, 0.245, 0.24), vec3(0.062, 0.215, 0.208), uChamberDepth);
+    vec3 stormSilver = vec3(0.48, 0.74, 0.72);
     vec3 lightningWhite = vec3(0.76, 0.94, 0.93);
 
     vec3 fogColor = mix(abyssTeal, eerieEmerald, cloud);
 
-    // Lightning illuminates upper storm clouds with eerie jagged contrast
+    // Storm lightning softens gently once inside the castle sanctuary
+    float stormLightning = uLightning * (1.0 - uChamberDepth * 0.75);
     float boltMask = smoothstep(0.42, 0.82, fogDetail) * upperStorm;
-    fogColor += lightningWhite * uLightning * (0.48 * boltMask + 0.14 * cloud);
+    fogColor += lightningWhite * stormLightning * (0.48 * boltMask + 0.14 * cloud);
 
     // Portal keyhole emerald stormlight glow at transition peak
     float portalGlow = exp(-dist * 2.4) * uPortalFlash;
     fogColor += stormSilver * portalGlow * 0.65;
 
-    // Combine alpha: dense during intro darkness, delicate & atmospheric once revealed
+    // Combine alpha: dense during intro darkness, delicate & quiet inside the About sanctuary
     float introBlanket = (1.0 - uIntroReveal) * 0.78;
     float edgeMist = smoothstep(0.28, 0.95, dist) * 0.42;
     float baseAlpha = cloud * (0.22 + valleyMist * 0.42 + uMistVortex * 0.48 + edgeMist);
-    float alpha = clamp(baseAlpha + introBlanket + portalGlow * 0.5 + uLightning * boltMask * 0.35, 0.0, 0.88);
+    float alpha = clamp(baseAlpha + introBlanket + portalGlow * 0.5 + stormLightning * boltMask * 0.35, 0.0, 0.88);
 
-    // Keep the exact center clearer when resting on Alohomora or Elysium so typography stays razor sharp
+    // Keep center crystal clear on resting scenes and attenuate mist over the About plaque
     float centerClear = smoothstep(0.06, 0.52, dist);
     float clearFactor = mix(1.0, 0.52 + 0.48 * centerClear, uIntroReveal * (1.0 - uMistVortex * 0.8));
-    alpha *= clearFactor;
+    alpha *= clearFactor * (1.0 - uChamberDepth * 0.48);
 
     gl_FragColor = vec4(fogColor, alpha);
   }
@@ -165,6 +168,7 @@ const PARTICLE_VERTEX_SHADER = `
 
 const PARTICLE_FRAGMENT_SHADER = `
   precision mediump float;
+  uniform float uChamberDepth;
   varying float vAlpha;
   varying float vWarmth;
 
@@ -175,8 +179,10 @@ const PARTICLE_FRAGMENT_SHADER = `
 
     float soft = pow(1.0 - d * 2.0, 2.2);
     vec3 silverAsh = vec3(0.68, 0.87, 0.85);
-    vec3 emberGold = vec3(0.95, 0.78, 0.48);
-    vec3 col = mix(silverAsh, emberGold, vWarmth);
+    vec3 emeraldGlow = vec3(0.42, 0.86, 0.80);
+    vec3 faintCandle = vec3(0.92, 0.82, 0.58);
+    vec3 baseCol = mix(silverAsh, faintCandle, vWarmth * (1.0 - uChamberDepth * 0.55));
+    vec3 col = mix(baseCol, emeraldGlow, uChamberDepth * 0.45);
 
     gl_FragColor = vec4(col, soft * vAlpha);
   }
@@ -260,6 +266,7 @@ export default function WebGLAtmosphere({
       uIntroReveal: { value: stateRef.current.introReveal },
       uLightning: { value: 0 },
       uCastlePresence: { value: 0 },
+      uChamberDepth: { value: 0 },
       uPointer: { value: new THREE.Vector2(0, 0) },
       uResolution: {
         value: new THREE.Vector2(
@@ -331,6 +338,7 @@ export default function WebGLAtmosphere({
       uPixelRatio: { value: pixelRatio },
       uMistVortex: { value: 0 },
       uIntroReveal: { value: stateRef.current.introReveal },
+      uChamberDepth: { value: 0 },
     };
 
     const particleMaterial = new THREE.ShaderMaterial({
@@ -448,11 +456,13 @@ export default function WebGLAtmosphere({
       fogUniforms.uIntroReveal.value = st.introReveal;
       fogUniforms.uLightning.value = lightning;
       fogUniforms.uCastlePresence.value = st.castlePresence;
+      fogUniforms.uChamberDepth.value = st.chamberDepth;
       fogUniforms.uPointer.value.set(smoothPointerX, smoothPointerY);
 
       particleUniforms.uTime.value = elapsed;
       particleUniforms.uMistVortex.value = st.mistVortex;
       particleUniforms.uIntroReveal.value = st.introReveal;
+      particleUniforms.uChamberDepth.value = st.chamberDepth;
 
       particleCamera.position.x = smoothPointerX * 0.35;
       particleCamera.position.y = smoothPointerY * 0.22;
