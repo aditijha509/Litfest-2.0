@@ -3,7 +3,7 @@
 import { memo, useCallback, useRef } from 'react';
 
 interface AboutPlaqueProps {
-  onBackToElysium: () => void;
+  onBackToElysium?: () => void;
   onRegisterInkLine: (index: number, el: HTMLElement | null) => void;
   inkDividerRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -314,17 +314,6 @@ const AboutPlaque = memo(function AboutPlaque({
             ))}
           </div>
         </div>
-      </div>
-
-      {/* Restrained nocturnal emerald return control below plaque */}
-      <div className="mt-5 sm:mt-6 flex items-center justify-center gap-4 pb-[env(safe-area-inset-bottom)]">
-        <button
-          type="button"
-          onClick={onBackToElysium}
-          className="inline-flex items-center justify-center min-h-[44px] px-5 py-2 font-[family-name:var(--font-medieval)] text-sm tracking-wider text-[#e4f2f1] bg-[#0b2224]/92 hover:bg-[#143538] active:scale-[0.97] border border-[#619492]/50 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap cursor-pointer [-webkit-tap-highlight-color:transparent]"
-        >
-          Back to Elysium
-        </button>
       </div>
     </section>
   );

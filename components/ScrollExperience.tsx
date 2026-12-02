@@ -15,12 +15,16 @@ import AlohomoraPortalCanvas, {
 } from '@/components/AlohomoraPortalCanvas';
 import ElysiumTitle from '@/components/ElysiumTitle';
 import AboutPlaque, { ABOUT_INK_LINES } from '@/components/AboutPlaque';
+import WhoAreWeSection from '@/components/WhoAreWeSection';
+import EventsSection from '@/components/events/EventsSection';
+import SnitchCursor from '@/components/SnitchCursor';
 import TopNavBar from '@/components/TopNavBar';
 import { GothicAmbienceEngine } from '@/lib/ambientAudio';
 import {
   CASTLE_ARTWORK_SRC,
   CHAPTER_SCROLL_TARGETS,
   CLUB_CREST_SRC,
+  EVENTS_STADIUM_SRC,
   clamp01,
   computeNormalizedScrollProgress,
   computePortalFrameLayout,
@@ -42,6 +46,7 @@ export default function ScrollExperience() {
     useState<ScrollChapterId>('alohomora');
   const [introComplete, setIntroComplete] = useState<boolean>(autostart);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
+  const [isDesktop, setIsDesktop] = useState<boolean>(false);
   const [portalLayout, setPortalLayout] = useState<PortalFrameLayout>(() =>
     computePortalFrameLayout(1440, 900),
   );
@@ -49,6 +54,8 @@ export default function ScrollExperience() {
   // Refs for GPU compositor-only DOM updates (zero React setState on scroll/60fps loop)
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const desktopEventsWrapRef = useRef<HTMLDivElement | null>(null);
+  const isDesktopRef = useRef<boolean>(false);
   const alohomoraPortalRef = useRef<AlohomoraPortalHandle | null>(null);
   const keyholeOverlayRef = useRef<HTMLDivElement | null>(null);
   const portalFlashRef = useRef<HTMLDivElement | null>(null);
@@ -65,6 +72,12 @@ export default function ScrollExperience() {
   const plaqueCardRef = useRef<HTMLDivElement | null>(null);
   const inkLineRefs = useRef<(HTMLElement | null)[]>([]);
   const inkDividerRef = useRef<HTMLDivElement | null>(null);
+  const whoLayerRef = useRef<HTMLDivElement | null>(null);
+  const whoCardRef = useRef<HTMLDivElement | null>(null);
+  const whoTextRef = useRef<HTMLDivElement | null>(null);
+  const eventsBgRef = useRef<HTMLDivElement | null>(null);
+  const eventsBgWrapRef = useRef<HTMLDivElement | null>(null);
+  const eventsLayerRef = useRef<HTMLDivElement | null>(null);
 
   // Scary intro overlay refs
   const introVeilRef = useRef<HTMLDivElement | null>(null);
@@ -215,6 +228,53 @@ export default function ScrollExperience() {
       }
     }
 
+    // 7B. ACT V: "Who Are We?" chapter with headstone video frame, HP heading & Lorem copy
+    const lockWhoVisibleOnDesktop = isDesktopRef.current && stage.progress >= 0.81;
+    const desktopWhoReveal = lockWhoVisibleOnDesktop ? 1 : stage.whoReveal;
+    const desktopWhoOffsetY = lockWhoVisibleOnDesktop ? 0 : stage.whoOffsetY;
+    const desktopWhoScale = lockWhoVisibleOnDesktop ? 1 : stage.whoScale;
+    const desktopWhoTextReveal = lockWhoVisibleOnDesktop ? 1 : stage.whoTextReveal;
+
+    if (whoLayerRef.current) {
+      whoLayerRef.current.style.opacity = String(desktopWhoReveal);
+      whoLayerRef.current.style.pointerEvents =
+        desktopWhoReveal > 0.5 ? 'auto' : 'none';
+    }
+    if (whoCardRef.current) {
+      whoCardRef.current.style.transform = `translate3d(0, ${desktopWhoOffsetY}px, 0) scale3d(${desktopWhoScale}, ${desktopWhoScale}, 1)`;
+    }
+    if (whoTextRef.current) {
+      whoTextRef.current.style.opacity = String(desktopWhoTextReveal);
+      whoTextRef.current.style.transform = `translate3d(0, ${(1 - desktopWhoTextReveal) * 10}px, 0)`;
+    }
+
+    // 7C. ACT VI: "Event Info" Blood-Moon Quidditch Stadium Backdrop & Layer
+    if (!isDesktopRef.current) {
+      if (stageRef.current) {
+        stageRef.current.style.opacity = '1';
+        stageRef.current.style.pointerEvents = 'auto';
+      }
+      if (eventsBgRef.current) {
+        eventsBgRef.current.style.opacity = String(stage.eventsBgOpacity);
+      }
+      if (eventsBgWrapRef.current) {
+        eventsBgWrapRef.current.style.transform = `scale3d(${stage.eventsBgScale}, ${stage.eventsBgScale}, 1)`;
+      }
+      if (eventsLayerRef.current) {
+        eventsLayerRef.current.style.opacity = String(stage.eventsReveal);
+        eventsLayerRef.current.style.transform = `translate3d(0, ${stage.eventsOffsetY}px, 0)`;
+        eventsLayerRef.current.style.pointerEvents =
+          stage.eventsReveal > 0.5 ? 'auto' : 'none';
+      }
+    } else if (stageRef.current && desktopEventsWrapRef.current) {
+      const vh = window.innerHeight || 900;
+      const eventsTop = desktopEventsWrapRef.current.getBoundingClientRect().top;
+      const enterProgress = clamp01((vh - eventsTop) / (vh * 0.85));
+      const stageFade = 1 - clamp01((enterProgress - 0.1) / 0.7);
+      stageRef.current.style.opacity = String(stageFade);
+      stageRef.current.style.pointerEvents = stageFade < 0.25 ? 'none' : 'auto';
+    }
+
     // 8. Initial "Scroll to unlock" prompt
     if (scrollHintRef.current) {
       scrollHintRef.current.style.opacity = String(stage.scrollHintOpacity);
@@ -225,9 +285,21 @@ export default function ScrollExperience() {
       progressFillRef.current.style.transform = `scaleY(${Math.max(0.03, stage.progress)})`;
     }
 
-    if (activeChapterRef.current !== stage.chapter) {
-      activeChapterRef.current = stage.chapter;
-      setActiveChapter(stage.chapter);
+    let resolvedChapter = stage.chapter;
+    if (isDesktopRef.current) {
+      const vh = window.innerHeight || 900;
+      const eventsTop =
+        desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity;
+      if (eventsTop <= vh * 0.52) {
+        resolvedChapter = 'events';
+      } else if (resolvedChapter === 'events') {
+        resolvedChapter = 'who';
+      }
+    }
+
+    if (activeChapterRef.current !== resolvedChapter) {
+      activeChapterRef.current = resolvedChapter;
+      setActiveChapter(resolvedChapter);
     }
   }, []);
 
@@ -404,6 +476,9 @@ export default function ScrollExperience() {
 
       lastW = vw;
       lastH = vh;
+      const desktop = vw >= 768;
+      isDesktopRef.current = desktop;
+      setIsDesktop((prev) => (prev === desktop ? prev : desktop));
       const next = computePortalFrameLayout(vw, vh);
       maxZoomRef.current = next.maxZoomScale;
       setPortalLayout((prev) =>
@@ -573,6 +648,24 @@ export default function ScrollExperience() {
 
   const handleJumpToChapter = useCallback(
     (chapter: ScrollChapterId) => {
+      if (
+        chapter === 'events' &&
+        isDesktopRef.current &&
+        desktopEventsWrapRef.current
+      ) {
+        const targetEl = eventsLayerRef.current ?? desktopEventsWrapRef.current;
+        const targetY = Math.max(
+          0,
+          Math.round(targetEl.getBoundingClientRect().top + window.scrollY),
+        );
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(targetY, { duration: 1.2 });
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+        return;
+      }
+
       const runway = runwayRef.current;
       if (!runway) return;
       const viewportH = window.visualViewport?.height ?? window.innerHeight;
@@ -621,12 +714,23 @@ export default function ScrollExperience() {
     [],
   );
 
+  const handleScrollModalChange = useCallback((isOpenOrAnimating: boolean) => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (isOpenOrAnimating) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, []);
+
   const handleBackToElysium = useCallback(() => {
     handleJumpToChapter('elysium');
   }, [handleJumpToChapter]);
 
   return (
     <div className="relative bg-[#040d0e] text-[#e2eceb]">
+      <SnitchCursor active={introComplete} />
       <TopNavBar
         activeChapter={activeChapter}
         soundEnabled={soundEnabled}
@@ -635,10 +739,10 @@ export default function ScrollExperience() {
         onJumpToChapter={handleJumpToChapter}
       />
 
-      {/* Scroll runway driving GSAP ScrollTrigger pinned 4-act choreography */}
+      {/* Scroll runway driving GSAP ScrollTrigger pinned 6-act choreography */}
       <main
         ref={runwayRef}
-        className="relative h-[640svh] w-full"
+        className="relative h-[900svh] md:h-[760svh] w-full"
         data-testid="scroll-runway"
       >
         {/* Fixed viewport stage locked via inset-0 (avoids mobile dvh URL-bar vertical shifts) */}
@@ -713,53 +817,27 @@ export default function ScrollExperience() {
             onLightningStrike={handleLightningStrike}
           />
 
-          {/* LAYER 5: Castle Literary Club Crest & Forged Harry Potter "Elysium" Title */}
-          <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-6 sm:gap-9 pt-16 pb-8 sm:pt-20 sm:pb-10 px-4 sm:px-8">
-            {/* Top-center Literary Club crest over the stormy sky */}
-            <div
-              ref={crestWrapRef}
-              className="flex flex-col items-center opacity-0 will-change-transform"
-            >
-              <Image
-                src={CLUB_CREST_SRC}
-                alt="Literary Club official shield crest"
-                width={104}
-                height={93}
-                priority
-                referrerPolicy="no-referrer"
-                className="w-16 sm:w-22 md:w-24 h-auto drop-shadow-[0_10px_24px_rgba(0,0,0,0.88)]"
-              />
-            </div>
-
+          {/* LAYER 5: Forged Harry Potter "Elysium" Title */}
+          <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 sm:gap-7 pt-16 pb-8 sm:pt-20 sm:pb-10 px-4 sm:px-8">
             {/* Center forged metallic Harry P style "Elysium" wordmark */}
             <div
               ref={elysiumGroupRef}
-              className="w-full flex flex-col items-center justify-center opacity-0 will-change-transform"
+              className="w-full flex flex-col items-center justify-center gap-3 sm:gap-4 opacity-0 will-change-transform"
             >
+              <p className="font-[family-name:var(--font-medieval)] text-sm sm:text-base tracking-[0.16em] text-[#a7c8c6] text-center">
+                Literary Club presents
+              </p>
               <ElysiumTitle onRegisterLetter={handleRegisterLetter} />
             </div>
 
-            {/* Bottom MedievalSharp chapter inscription & stable CTA button */}
+            {/* Bottom chapter inscription */}
             <div
               ref={subtitleWrapRef}
-              className="flex flex-col items-center text-center max-w-xl opacity-0 pointer-events-none will-change-transform"
+              className="mt-6 sm:mt-0 flex flex-col items-center text-center max-w-xl opacity-0 pointer-events-none will-change-transform"
             >
-              <p className="font-[family-name:var(--font-medieval)] text-sm sm:text-base tracking-[0.16em] text-[#a7c8c6]">
-                Literary Club · Elysium
-              </p>
-              <p className="mt-2 text-base sm:text-xl italic text-[#dceae9] text-balance leading-relaxed">
+              <p className="text-base sm:text-xl italic text-[#dceae9] text-balance leading-relaxed">
                 Where ancient ink awakens in the storm, and every chapter unlocks a hidden realm.
               </p>
-              <div className="mt-4 flex flex-col items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleJumpToChapter('about')}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2 font-[family-name:var(--font-medieval)] text-sm tracking-wider text-[#e8f4f3] bg-[#0d2426]/90 hover:bg-[#173b3e] active:scale-[0.97] border border-[#6c9c9a]/50 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap cursor-pointer [-webkit-tap-highlight-color:transparent]"
-                >
-                  <span>Enter the Castle</span>
-                  <ChevronDown className="h-4 w-4 text-[#96c0be]" aria-hidden="true" />
-                </button>
-              </div>
             </div>
           </div>
 
@@ -769,28 +847,19 @@ export default function ScrollExperience() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-14 overflow-hidden opacity-0 will-change-opacity"
           >
-            {/* Deep moonlit emerald sanctuary glaze letting the zoomed gothic castle glow softly behind */}
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'radial-gradient(ellipse at 50% 34%, rgba(16, 52, 54, 0.72) 0%, rgba(7, 24, 26, 0.86) 52%, rgba(3, 10, 11, 0.96) 100%)',
-              }}
-            />
-            {/* Subtle gothic emerald stone lancet shadows & moonbeams */}
-            <div
-              className="absolute inset-0 opacity-35"
-              style={{
-                backgroundImage:
-                  'repeating-linear-gradient(90deg, rgba(102, 168, 164, 0.14) 0px, rgba(102, 168, 164, 0.14) 2px, transparent 2px, transparent 120px), radial-gradient(circle at 20% 32%, rgba(86, 162, 158, 0.22) 0%, transparent 40%), radial-gradient(circle at 80% 34%, rgba(86, 162, 158, 0.2) 0%, transparent 40%)',
-              }}
+            <Image
+              src="/assets/about-chamber-bg.jpg"
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover object-center scale-105 blur-[1.5px] brightness-[0.46] contrast-[1.08]"
             />
             {/* Deep nocturnal vignette focusing all moonlight onto the emerald About plaque */}
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0) 24%, rgba(2, 8, 9, 0.84) 100%)',
+                  'radial-gradient(circle at 50% 48%, rgba(4, 16, 16, 0.35) 0%, rgba(2, 8, 9, 0.88) 100%)',
               }}
             />
           </div>
@@ -811,6 +880,49 @@ export default function ScrollExperience() {
               />
             </div>
           </div>
+
+          {/* LAYER 5D: ACT V — Who Are We? (Top Headstone Video Frame + HP Font Heading + Lorem Copy) */}
+          <WhoAreWeSection
+            containerRef={whoLayerRef}
+            cardRef={whoCardRef}
+            textRef={whoTextRef}
+          />
+
+          {/* LAYER 5E & 5F (Mobile Only): Fixed-stage Quidditch Stadium + Event Scrolls */}
+          {!isDesktop && (
+            <>
+              <div
+                ref={eventsBgRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-15 overflow-hidden opacity-0 will-change-opacity"
+              >
+                <div
+                  ref={eventsBgWrapRef}
+                  className="relative h-full w-full will-change-transform"
+                >
+                  <Image
+                    src={EVENTS_STADIUM_SRC}
+                    alt="Blood moon rising over the Hogwarts Quidditch Stadium"
+                    fill
+                    sizes="100vw"
+                    className="object-cover object-center blur-none brightness-[0.82] contrast-[1.06]"
+                  />
+                </div>
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.14) 0%, rgba(6, 3, 4, 0.56) 68%, rgba(3, 3, 4, 0.86) 100%)',
+                  }}
+                />
+              </div>
+
+              <EventsSection
+                sectionRef={eventsLayerRef}
+                onScrollModalChange={handleScrollModalChange}
+              />
+            </>
+          )}
 
           {/* Initial Scroll Prompt at bottom of Stage 1 (Alohomora) */}
           <div
@@ -895,6 +1007,75 @@ export default function ScrollExperience() {
           </div>
         </div>
       </main>
+
+      {/* DESKTOP SCROLLABLE EVENTS PAGE: Smooth red-black clouds & feathered fade after Who Are We? */}
+      {isDesktop && (
+        <div
+          ref={desktopEventsWrapRef}
+          className="relative z-20 w-full -mt-[92vh]"
+        >
+          {/* Red-Black Rolling Clouds Seam (overflow-visible + radial blur so there is zero harsh horizontal edge) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-[16vh] inset-x-0 z-20 h-[44vh] overflow-x-clip"
+          >
+            <div
+              className="absolute -left-[12%] top-0 h-full w-[124%] opacity-90 animate-cloud-drift-slow"
+              style={{
+                background:
+                  'radial-gradient(ellipse 30% 42% at 18% 52%, rgba(44, 6, 8, 0.78) 0%, transparent 70%), radial-gradient(ellipse 34% 46% at 48% 48%, rgba(16, 4, 6, 0.88) 0%, transparent 72%), radial-gradient(ellipse 32% 44% at 80% 54%, rgba(56, 10, 12, 0.74) 0%, transparent 70%)',
+                filter: 'blur(36px)',
+              }}
+            />
+            <div
+              className="absolute -left-[12%] top-[6%] h-full w-[124%] opacity-85 animate-cloud-drift-reverse"
+              style={{
+                background:
+                  'radial-gradient(ellipse 34% 44% at 28% 58%, rgba(14, 4, 5, 0.9) 0%, transparent 72%), radial-gradient(ellipse 38% 46% at 64% 52%, rgba(68, 10, 14, 0.62) 0%, transparent 74%), radial-gradient(ellipse 28% 40% at 90% 56%, rgba(18, 4, 6, 0.84) 0%, transparent 70%)',
+                filter: 'blur(42px)',
+              }}
+            />
+          </div>
+
+          {/* Feathered Stadium + Scrollable Events Content (top 24% smoothly fades from transparent -> opaque) */}
+          <div
+            className="relative w-full"
+            style={{
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 9%, rgba(0,0,0,0.85) 18%, #000 28%)',
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 9%, rgba(0,0,0,0.85) 18%, #000 28%)',
+            }}
+          >
+            {/* Sticky 0%-Blur Blood-Moon Stadium Backdrop */}
+            <div className="sticky top-0 h-screen w-full overflow-hidden pointer-events-none">
+              <Image
+                src={EVENTS_STADIUM_SRC}
+                alt="Blood moon rising over the Hogwarts Quidditch Stadium"
+                fill
+                sizes="100vw"
+                className="object-cover object-center blur-none brightness-[0.82] contrast-[1.06]"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.14) 0%, rgba(6, 3, 4, 0.56) 68%, rgba(3, 3, 4, 0.88) 100%)',
+                }}
+              />
+            </div>
+
+            {/* Scrollable Interactive Scrolls Archive */}
+            <div className="relative z-10 -mt-[100vh]">
+              <EventsSection
+                sectionRef={eventsLayerRef}
+                onScrollModalChange={handleScrollModalChange}
+                flowMode
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -14,10 +14,9 @@ interface TopNavBarProps {
 }
 
 const NAV_CHAPTERS: { id: ScrollChapterId; label: string }[] = [
-  { id: 'alohomora', label: 'Alohomora' },
-  { id: 'passage', label: 'The Passage' },
-  { id: 'elysium', label: 'Elysium' },
   { id: 'about', label: 'About' },
+  { id: 'who', label: 'Who Are We?' },
+  { id: 'events', label: 'Events' },
 ];
 
 const TopNavBar = memo(function TopNavBar({
@@ -113,35 +112,6 @@ const TopNavBar = memo(function TopNavBar({
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">Replay</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            onJumpToChapter(
-              activeChapter === 'about'
-                ? 'alohomora'
-                : activeChapter === 'elysium'
-                  ? 'about'
-                  : 'elysium',
-            )
-          }
-          className="inline-flex items-center justify-center min-h-[44px] min-w-[74px] sm:min-w-[132px] px-2.5 sm:px-4 text-xs sm:text-sm font-[family-name:var(--font-medieval)] tracking-wider text-[#eaf5f4] bg-[#122e30]/90 hover:bg-[#1a4144] active:scale-[0.97] border border-[#5f8d8c]/45 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-sm whitespace-nowrap shrink-0 cursor-pointer [-webkit-tap-highlight-color:transparent]"
-        >
-          <span className="sm:hidden">
-            {activeChapter === 'about'
-              ? 'Top'
-              : activeChapter === 'elysium'
-                ? 'About'
-                : 'Elysium'}
-          </span>
-          <span className="hidden sm:inline">
-            {activeChapter === 'about'
-              ? 'Back to Top'
-              : activeChapter === 'elysium'
-                ? 'About Club'
-                : 'Skip to Elysium'}
-          </span>
         </button>
       </div>
     </header>
