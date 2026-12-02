@@ -1,4 +1,10 @@
-export type ScrollChapterId = 'alohomora' | 'passage' | 'elysium' | 'about';
+export type ScrollChapterId =
+  | 'alohomora'
+  | 'passage'
+  | 'elysium'
+  | 'about'
+  | 'who'
+  | 'events';
 
 export interface PortalFocalPoint {
   /** Horizontal focal percentage inside the Alohomora artwork */
@@ -11,6 +17,7 @@ export const ALOHOMORA_DESKTOP_SRC = '/assets/webp/alohomora-desktop.webp';
 export const ALOHOMORA_MOBILE_SRC = '/assets/webp/alohomora-mobile.webp';
 export const CASTLE_ARTWORK_SRC = '/assets/webp/gothic-castle.webp';
 export const CLUB_CREST_SRC = '/assets/webp/literary-club-crest.webp';
+export const EVENTS_STADIUM_SRC = '/assets/events-stadium-bg.jpg';
 
 /**
  * Exact hollow center of the middle "O" in ALOHOMORA inside
@@ -78,6 +85,16 @@ export interface ScrollStageValues {
   plaqueOffsetY: number;
   /** Scroll-scrubbed magical ink writing progress [0, 1] across About copy */
   inkReveal: number;
+  /** Act V: "Who Are We?" chapter with headstone video frame, HP heading & Lorem copy */
+  whoReveal: number;
+  whoScale: number;
+  whoOffsetY: number;
+  whoTextReveal: number;
+  /** Act VI: "Event Info" blood-moon Quidditch Stadium chapter */
+  eventsBgOpacity: number;
+  eventsBgScale: number;
+  eventsReveal: number;
+  eventsOffsetY: number;
 }
 
 export interface InkLineReveal {
@@ -263,82 +280,103 @@ export function evaluateScrollChoreography(
   const progress = clamp01(rawProgress);
 
   let chapter: ScrollChapterId = 'alohomora';
-  if (progress >= 0.76) {
+  if (progress >= 0.88) {
+    chapter = 'events';
+  } else if (progress >= 0.74) {
+    chapter = 'who';
+  } else if (progress >= 0.58) {
     chapter = 'about';
-  } else if (progress >= 0.44) {
+  } else if (progress >= 0.37) {
     chapter = 'elysium';
-  } else if (progress >= 0.18) {
+  } else if (progress >= 0.15) {
     chapter = 'passage';
   }
 
-  // ACT I & II: Breathing pull [0 -> 0.07], then dive into "O" [0.07 -> 0.38]
-  const subtlePreZoom = remap(progress, 0, 0.07, 1, 1.08);
-  const diveT = clamp01((progress - 0.07) / (0.38 - 0.07));
+  // ACT I & II: Breathing pull [0 -> 0.06], then dive into "O" [0.06 -> 0.32]
+  const subtlePreZoom = remap(progress, 0, 0.06, 1, 1.08);
+  const diveT = clamp01((progress - 0.06) / (0.32 - 0.06));
   const alohomoraScale =
-    progress <= 0.07
+    progress <= 0.06
       ? subtlePreZoom
       : 1.08 + easeInExpoLike(diveT) * (maxZoomScale - 1.08);
 
-  const alohomoraOpacity = 1 - easeInOutSine(remap(progress, 0.31, 0.41, 0, 1));
+  const alohomoraOpacity = 1 - easeInOutSine(remap(progress, 0.26, 0.34, 0, 1));
 
   // Keyhole tunnel shadow peaks during O plunge
-  const keyholeIn = easeInOutSine(remap(progress, 0.12, 0.32, 0, 1));
-  const keyholeOut = easeInOutSine(remap(progress, 0.37, 0.48, 0, 1));
+  const keyholeIn = easeInOutSine(remap(progress, 0.10, 0.27, 0, 1));
+  const keyholeOut = easeInOutSine(remap(progress, 0.32, 0.41, 0, 1));
   const keyholeShadowOpacity = clamp01(keyholeIn * (1 - keyholeOut));
 
-  // Subtle emerald stormlight flash right at the O -> Castle handoff (peak at 0.37)
-  const flashRise = remap(progress, 0.32, 0.37, 0, 1);
-  const flashFall = remap(progress, 0.37, 0.46, 1, 0);
+  // Subtle emerald stormlight flash right at the O -> Castle handoff (peak at 0.32)
+  const flashRise = remap(progress, 0.27, 0.32, 0, 1);
+  const flashFall = remap(progress, 0.32, 0.39, 1, 0);
   const portalFlashIntensity =
-    progress < 0.37 ? easeInOutSine(flashRise) : easeInOutSine(flashFall);
+    progress < 0.32 ? easeInOutSine(flashRise) : easeInOutSine(flashFall);
 
-  // ACT III -> ACT IV-A: Gothic castle enters [0.34 -> 0.49], settles cleanly, then
-  // smoothly zooms deep into the glowing castle keep [0.66 -> 0.88]
-  const castleEnter = easeOutCubic(remap(progress, 0.34, 0.49, 0, 1));
-  const castleZoomProgress = easeInOutCubic(remap(progress, 0.66, 0.88, 0, 1));
-  const chamberDepth = easeInOutSine(remap(progress, 0.74, 0.89, 0, 1));
+  // ACT III -> ACT IV-A: Gothic castle enters [0.29 -> 0.41], settles cleanly, then
+  // smoothly zooms deep into the glowing castle keep [0.51 -> 0.66]
+  const castleEnter = easeOutCubic(remap(progress, 0.29, 0.41, 0, 1));
+  const castleZoomProgress = easeInOutCubic(remap(progress, 0.51, 0.66, 0, 1));
+  const chamberDepth = easeInOutSine(remap(progress, 0.56, 0.66, 0, 1));
 
-  // Keep a moody emerald silhouette of the zoomed castle visible behind the About plaque
+  // Keep a moody emerald silhouette of the zoomed castle visible behind About & Who Are We
   const castleOpacity = clamp01(castleEnter * (1 - chamberDepth * 0.68));
 
   const castleSettleScale =
-    1.18 - 0.16 * easeOutCubic(remap(progress, 0.34, 0.62, 0, 1));
-  const castleScale = castleSettleScale + castleZoomProgress * 1.58;
+    1.18 - 0.16 * easeOutCubic(remap(progress, 0.29, 0.49, 0, 1));
+  const castleScale = castleSettleScale + castleZoomProgress * 1.48;
   const castleOffsetYPercent =
-    4 - 4 * easeOutCubic(remap(progress, 0.34, 0.62, 0, 1)) - castleZoomProgress * 4.5 || 0;
+    4 - 4 * easeOutCubic(remap(progress, 0.29, 0.49, 0, 1)) - castleZoomProgress * 4.5 || 0;
 
-  // Literary Club crest crowns the castle [0.43 -> 0.56], glides away into castle zoom [0.66 -> 0.75]
-  const crestIn = easeOutCubic(remap(progress, 0.43, 0.56, 0, 1));
-  const elysiumExit = easeInOutSine(remap(progress, 0.66, 0.76, 0, 1));
+  // Literary Club crest crowns the castle [0.36 -> 0.46], glides away into castle zoom [0.51 -> 0.58]
+  const crestIn = easeOutCubic(remap(progress, 0.36, 0.46, 0, 1));
+  const elysiumExit = easeInOutSine(remap(progress, 0.51, 0.58, 0, 1));
   const crestReveal = clamp01(crestIn * (1 - elysiumExit));
 
-  // Forged Harry-P "Elysium" title letters emerge [0.46 -> 0.59], hold cleanly [0.59 -> 0.66],
-  // then glide forward & dissolve as the camera plunges smoothly into the castle [0.66 -> 0.76]
-  const elysiumReveal = easeOutCubic(remap(progress, 0.46, 0.59, 0, 1));
+  // Forged Harry-P "Elysium" title letters emerge [0.38 -> 0.48], then glide away [0.51 -> 0.58]
+  const elysiumReveal = easeOutCubic(remap(progress, 0.38, 0.48, 0, 1));
   const elysiumGroupOpacity = clamp01(
     (elysiumReveal > 0.005 ? 1 : 0) * (1 - elysiumExit),
   );
   const elysiumScale = 0.8 + 0.2 * elysiumReveal + elysiumExit * 0.16;
   const elysiumOffsetY = -elysiumExit * 38 || 0;
 
-  // Subtitle appears cleanly [0.53 -> 0.61] and exits smoothly before the castle dive [0.66 -> 0.74]
-  const subtitleIn = easeOutCubic(remap(progress, 0.53, 0.61, 0, 1));
-  const subtitleExit = easeInOutSine(remap(progress, 0.66, 0.74, 0, 1));
+  // Subtitle appears cleanly [0.43 -> 0.50] and exits smoothly [0.51 -> 0.57]
+  const subtitleIn = easeOutCubic(remap(progress, 0.43, 0.50, 0, 1));
+  const subtitleExit = easeInOutSine(remap(progress, 0.51, 0.57, 0, 1));
   const subtitleReveal = clamp01(subtitleIn * (1 - subtitleExit));
 
-  // ACT IV-B: Carved Emerald & Silver-Verdigris About Plaque emerges [0.78 -> 0.89]
-  const plaqueReveal = easeOutCubic(remap(progress, 0.78, 0.89, 0, 1));
-  const plaqueScale = 0.87 + 0.13 * plaqueReveal;
-  const plaqueOffsetY = (1 - plaqueReveal) * 38 || 0;
+  // ACT IV: Carved Emerald & Silver-Verdigris About Plaque [0.58 -> 0.74]
+  const plaqueIn = easeOutCubic(remap(progress, 0.58, 0.65, 0, 1));
+  const plaqueExit = easeInOutSine(remap(progress, 0.70, 0.75, 0, 1));
+  const plaqueReveal = clamp01(plaqueIn * (1 - plaqueExit));
+  const plaqueScale = 0.88 + 0.12 * plaqueIn + plaqueExit * 0.04;
+  const plaqueOffsetY = ((1 - plaqueIn) * 36 - plaqueExit * 28) || 0;
 
-  // Magical ink writing sweeps smoothly across the About text [0.84 -> 0.99]
-  const inkReveal = clamp01((progress - 0.84) / (0.99 - 0.84));
+  // Magical ink writing sweeps smoothly across the About text [0.61 -> 0.70]
+  const inkReveal = clamp01((progress - 0.61) / (0.70 - 0.61));
+
+  // ACT V: "Who Are We?" emerges cleanly [0.75 -> 0.89]
+  const whoIn = easeOutCubic(remap(progress, 0.75, 0.81, 0, 1));
+  const whoExit = easeInOutSine(remap(progress, 0.84, 0.89, 0, 1));
+  const whoReveal = clamp01(whoIn * (1 - whoExit));
+  const whoScale = 0.9 + 0.1 * whoIn;
+  const whoOffsetY = ((1 - whoIn) * 34 - whoExit * 28) || 0;
+  const whoTextReveal = clamp01(
+    easeOutCubic(remap(progress, 0.78, 0.83, 0, 1)) * (1 - whoExit),
+  );
+
+  // ACT VI: "Event Info" Blood-Moon Quidditch Stadium Backdrop [0.87 -> 1.00]
+  const eventsBgOpacity = easeInOutSine(remap(progress, 0.86, 0.93, 0, 1));
+  const eventsBgScale = 1;
+  const eventsReveal = easeOutCubic(remap(progress, 0.90, 0.96, 0, 1));
+  const eventsOffsetY = (1 - eventsReveal) * 28 || 0;
 
   // WebGL vortex peaks while plunging through the O, with a gentler swirl diving into the castle
-  const oVortexUp = easeInOutSine(remap(progress, 0.11, 0.35, 0, 1));
-  const oVortexDown = easeInOutSine(remap(progress, 0.37, 0.52, 0, 1));
-  const castleDiveUp = easeInOutSine(remap(progress, 0.67, 0.77, 0, 1));
-  const castleDiveDown = easeInOutSine(remap(progress, 0.78, 0.88, 0, 1));
+  const oVortexUp = easeInOutSine(remap(progress, 0.09, 0.30, 0, 1));
+  const oVortexDown = easeInOutSine(remap(progress, 0.32, 0.45, 0, 1));
+  const castleDiveUp = easeInOutSine(remap(progress, 0.52, 0.60, 0, 1));
+  const castleDiveDown = easeInOutSine(remap(progress, 0.61, 0.68, 0, 1));
   const mistVortex = clamp01(
     oVortexUp * (1 - oVortexDown) + 0.36 * castleDiveUp * (1 - castleDiveDown),
   );
@@ -370,6 +408,14 @@ export function evaluateScrollChoreography(
     plaqueScale,
     plaqueOffsetY,
     inkReveal,
+    whoReveal,
+    whoScale,
+    whoOffsetY,
+    whoTextReveal,
+    eventsBgOpacity,
+    eventsBgScale,
+    eventsReveal,
+    eventsOffsetY,
   };
 }
 
@@ -443,9 +489,11 @@ export function evaluateInkLineReveal(
  */
 export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   alohomora: 0,
-  passage: 0.28,
-  elysium: 0.62,
-  about: 1,
+  passage: 0.22,
+  elysium: 0.45,
+  about: 0.68,
+  who: 0.82,
+  events: 0.97,
 };
 
 /**
