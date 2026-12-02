@@ -83,9 +83,10 @@ export default function EventsSection({
       const reducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches;
+      const durScale = reducedMotion ? 0.15 : 1;
+
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const durScale = reducedMotion ? 0.15 : vw < 768 ? 1.45 : 1;
       const closedH = vw < 640 ? 40 : 44;
       const targetWidth = Math.min(vw * 0.9, 480);
       const targetHeight = Math.min(vh * 0.56, 460);
@@ -230,9 +231,10 @@ export default function EventsSection({
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
+    const durScale = reducedMotion ? 0.15 : 1;
+
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const durScale = reducedMotion ? 0.15 : vw < 768 ? 1.45 : 1;
     const closedH = vw < 640 ? 40 : 44;
     const endX = returnRect.left + returnRect.width / 2 - vw / 2;
     const endY = returnRect.top + returnRect.height / 2 - vh / 2;
@@ -340,8 +342,8 @@ export default function EventsSection({
       data-scroll-state={interactionState}
       className={
         flowMode
-          ? 'relative z-20 flex flex-col items-center w-full min-h-screen px-6 lg:px-10 pt-24 pb-36 pointer-events-auto'
-          : 'absolute inset-0 z-32 flex flex-col items-center justify-center px-4 sm:px-6 pt-16 pb-6 opacity-0 pointer-events-none will-change-transform overflow-hidden'
+          ? 'relative z-20 flex flex-col items-center w-full min-h-[100svh] px-6 lg:px-10 pt-24 pb-36 pointer-events-auto'
+          : 'absolute inset-0 z-32 flex flex-col items-center justify-center px-4 sm:px-6 pt-16 pb-6 opacity-0 invisible pointer-events-none overflow-hidden'
       }
     >
       {/* Archive Header */}
@@ -357,7 +359,7 @@ export default function EventsSection({
         </p>
         <h2
           id="events-archive-heading"
-          className="font-[family-name:var(--font-medieval)] text-[1.6rem] sm:text-[2.3rem] md:text-[2.7rem] tracking-[0.14em] uppercase text-[#f2e8dc] drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]"
+          className="font-[family-name:var(--font-medieval)] text-[1.6rem] sm:text-[2.3rem] md:text-[2.7rem] tracking-[0.14em] uppercase text-[#f2e8dc] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]"
         >
           EVENTS &amp; ENCHANTMENTS
         </h2>
@@ -384,7 +386,7 @@ export default function EventsSection({
               interactionState === 'SCROLL_OPEN' ? handleCloseScroll : undefined
             }
             aria-hidden="true"
-            className="fixed inset-0 z-40 opacity-0"
+            className="fixed inset-x-0 top-0 h-[100lvh] md:inset-0 md:h-auto z-40 opacity-0 touch-none"
             style={{
               background:
                 'radial-gradient(ellipse at 50% 48%, rgba(16, 64, 58, 0.36) 0%, rgba(3, 9, 10, 0.78) 70%, rgba(2, 5, 6, 0.92) 100%)',
@@ -397,7 +399,7 @@ export default function EventsSection({
             role="dialog"
             aria-modal="true"
             aria-label={`${activeEvent.title} parchment scroll`}
-            className="fixed z-50 flex flex-col items-center drop-shadow-[0_28px_56px_rgba(0,0,0,0.92)]"
+            className="fixed z-50 flex flex-col items-center md:drop-shadow-[0_28px_56px_rgba(0,0,0,0.92)]"
           >
             <ScrollRoller ref={topRollerGrainRef} position="top" />
 
