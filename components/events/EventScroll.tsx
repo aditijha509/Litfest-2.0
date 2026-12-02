@@ -1,7 +1,6 @@
 'use client';
 
 import type { ElysiumEventItem } from '@/data/eventsData';
-import EventSeal from '@/components/events/EventSeal';
 import ScrollRoller from '@/components/events/ScrollRoller';
 
 interface EventScrollProps {
@@ -65,14 +64,14 @@ export default function EventScroll({
 
         {/* Compact Rolled Parchment Strip using the exact parchment texture */}
         <div
-          className="relative w-full h-[40px] sm:h-[44px] px-[14%] flex items-center justify-between gap-2"
+          className="relative w-full h-[40px] sm:h-[44px] px-[14%] flex items-center justify-center gap-2"
           style={{
             backgroundImage: "url('/assets/scroll-parchment.png')",
             backgroundSize: '100% 100%',
             backgroundRepeat: 'no-repeat',
           }}
         >
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center justify-center gap-2 min-w-0">
             <span className="font-[family-name:var(--font-manuscript)] text-[10px] sm:text-[11px] tracking-[0.2em] text-[#4a3117] shrink-0">
               {event.number}
             </span>
@@ -80,8 +79,6 @@ export default function EventScroll({
               {event.title}
             </span>
           </div>
-
-          <EventSeal motif={event.sealMotif} size="sm" />
         </div>
 
         <ScrollRoller position="bottom" />
