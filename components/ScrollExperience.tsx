@@ -441,6 +441,9 @@ export default function ScrollExperience() {
           1.02,
         );
 
+      if (window.innerWidth < 768) {
+        tl.timeScale(0.72);
+      }
       introTimelineRef.current = tl;
     },
     [],
@@ -537,7 +540,7 @@ export default function ScrollExperience() {
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: !prefersReducedMotion,
       wheelMultiplier: 0.95,
-      touchMultiplier: 1.2,
+      touchMultiplier: window.innerWidth < 768 ? 0.9 : 1.2,
       syncTouch: false,
     });
     lenisRef.current = lenis;

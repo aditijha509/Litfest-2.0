@@ -83,10 +83,9 @@ export default function EventsSection({
       const reducedMotion = window.matchMedia(
         '(prefers-reduced-motion: reduce)',
       ).matches;
-      const durScale = reducedMotion ? 0.15 : 1;
-
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      const durScale = reducedMotion ? 0.15 : vw < 768 ? 1.45 : 1;
       const closedH = vw < 640 ? 40 : 44;
       const targetWidth = Math.min(vw * 0.9, 480);
       const targetHeight = Math.min(vh * 0.56, 460);
@@ -231,10 +230,9 @@ export default function EventsSection({
     const reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     ).matches;
-    const durScale = reducedMotion ? 0.15 : 1;
-
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    const durScale = reducedMotion ? 0.15 : vw < 768 ? 1.45 : 1;
     const closedH = vw < 640 ? 40 : 44;
     const endX = returnRect.left + returnRect.width / 2 - vw / 2;
     const endY = returnRect.top + returnRect.height / 2 - vh / 2;
