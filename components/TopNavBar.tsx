@@ -17,6 +17,7 @@ const NAV_CHAPTERS: { id: ScrollChapterId; label: string }[] = [
   { id: 'about', label: 'About' },
   { id: 'who', label: 'Who Are We?' },
   { id: 'events', label: 'Events' },
+  { id: 'members', label: 'Members' },
 ];
 
 const TopNavBar = memo(function TopNavBar({

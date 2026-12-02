@@ -254,3 +254,12 @@ body.snitch-cursor-active * {
     filter: url(#emerald-patina-grain);
   }
 }
+
+@keyframes memberFloat {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -8px, 0);
+  }
+}

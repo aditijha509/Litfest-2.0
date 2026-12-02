@@ -17,6 +17,7 @@ import AlohomoraPortalCanvas, {
 import ElysiumTitle from '@/components/ElysiumTitle';
 import AboutPlaque, { ABOUT_INK_LINES } from '@/components/AboutPlaque';
 import WhoAreWeSection from '@/components/WhoAreWeSection';
+import MeetOurMembersSection from '@/components/members/MeetOurMembersSection';
 import SnitchCursor from '@/components/SnitchCursor';
 import TopNavBar from '@/components/TopNavBar';
 import { GothicAmbienceEngine } from '@/lib/ambientAudio';
@@ -54,6 +55,7 @@ export default function ScrollExperience() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const desktopEventsWrapRef = useRef<HTMLDivElement | null>(null);
+  const membersSectionRef = useRef<HTMLElement | null>(null);
   const isDesktopRef = useRef<boolean>(false);
   const alohomoraPortalRef = useRef<AlohomoraPortalHandle | null>(null);
   const keyholeOverlayRef = useRef<HTMLDivElement | null>(null);
@@ -319,15 +321,22 @@ export default function ScrollExperience() {
     }
 
     let resolvedChapter = stage.chapter;
+    const vh = window.innerHeight || 900;
+    const membersTop =
+      membersSectionRef.current?.getBoundingClientRect().top ?? Infinity;
+
     if (isDesktopRef.current) {
-      const vh = window.innerHeight || 900;
       const eventsTop =
         desktopEventsWrapRef.current?.getBoundingClientRect().top ?? Infinity;
-      if (eventsTop <= vh * 0.52) {
+      if (membersTop <= vh * 0.52) {
+        resolvedChapter = 'members';
+      } else if (eventsTop <= vh * 0.52) {
         resolvedChapter = 'events';
       } else if (resolvedChapter === 'events') {
         resolvedChapter = 'who';
       }
+    } else if (membersTop <= vh * 0.52) {
+      resolvedChapter = 'members';
     }
 
     if (activeChapterRef.current !== resolvedChapter) {
@@ -721,6 +730,22 @@ export default function ScrollExperience() {
 
   const handleJumpToChapter = useCallback(
     (chapter: ScrollChapterId) => {
+      if (chapter === 'members' && membersSectionRef.current) {
+        const targetY = Math.max(
+          0,
+          Math.round(
+            membersSectionRef.current.getBoundingClientRect().top +
+              window.scrollY,
+          ),
+        );
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(targetY, { duration: 1.2 });
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+        return;
+      }
+
       if (
         chapter === 'events' &&
         isDesktopRef.current &&
@@ -1139,12 +1164,48 @@ export default function ScrollExperience() {
           >
             {/* Sticky 0%-Blur Blood-Moon Stadium Backdrop */}
             <div className="sticky top-0 h-[100lvh] w-full overflow-hidden pointer-events-none">
+              <div className="relative h-full w-full">
+                <Image
+                  src={EVENTS_STADIUM_SRC}
+                  alt="Blood moon rising over the Hogwarts Quidditch Stadium"
+                  fill
+                  loading="lazy"
+                  decoding="async"
+                  sizes="100vw"
+                  className="object-cover object-center blur-none brightness-[0.82] contrast-[1.06]"
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.14) 0%, rgba(6, 3, 4, 0.56) 68%, rgba(3, 3, 4, 0.88) 100%)',
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Scrollable Interactive Scrolls Archive + Meet Our Members */}
+            <div className="relative z-10 -mt-[100lvh]">
+              <EventsSection
+                sectionRef={eventsLayerRef}
+                onScrollModalChange={handleScrollModalChange}
+                flowMode
+              />
+              <MeetOurMembersSection sectionRef={membersSectionRef} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE SCROLLABLE MEET OUR MEMBERS: Same Quidditch Stadium Backdrop below Events */}
+      {!isDesktop && (
+        <div className="relative z-35 w-full">
+          <div className="sticky top-0 h-screen w-full overflow-hidden pointer-events-none">
+            <div className="relative h-full w-full">
               <Image
                 src={EVENTS_STADIUM_SRC}
                 alt="Blood moon rising over the Hogwarts Quidditch Stadium"
                 fill
-                loading="lazy"
-                decoding="async"
                 sizes="100vw"
                 className="object-cover object-center blur-none brightness-[0.82] contrast-[1.06]"
               />
@@ -1156,15 +1217,9 @@ export default function ScrollExperience() {
                 }}
               />
             </div>
-
-            {/* Scrollable Interactive Scrolls Archive */}
-            <div className="relative z-10 -mt-[100lvh]">
-              <EventsSection
-                sectionRef={eventsLayerRef}
-                onScrollModalChange={handleScrollModalChange}
-                flowMode
-              />
-            </div>
+          </div>
+          <div className="relative z-10 -mt-[100vh]">
+            <MeetOurMembersSection sectionRef={membersSectionRef} />
           </div>
         </div>
       )}
