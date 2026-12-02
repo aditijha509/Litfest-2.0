@@ -6,6 +6,7 @@ export default function nextConfig(phase: string): NextConfig {
     // Isolate next dev output from next build (.next) so concurrent dev requests
     // never overwrite production manifests during deployment builds.
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
+    devIndicators: false,
     reactStrictMode: true,
     eslint: {
       ignoreDuringBuilds: true,
