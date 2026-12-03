@@ -21,6 +21,16 @@ export const metadata: Metadata = {
   title: 'Elysium — Literary Club',
   description:
     'Atmospheric WebGL and GSAP scroll experience for the Literary Club featuring the Alohomora portal and Elysium reveal.',
+  icons: {
+    icon: [
+      {
+        url: '/assets/webp/literary-club-crest.webp',
+        type: 'image/webp',
+      },
+    ],
+    shortcut: '/assets/webp/literary-club-crest.webp',
+    apple: '/assets/webp/literary-club-crest.webp',
+  },
   openGraph: {
     title: 'Elysium — Literary Club',
     description:

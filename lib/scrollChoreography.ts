@@ -4,7 +4,8 @@ export type ScrollChapterId =
   | 'elysium'
   | 'about'
   | 'who'
-  | 'events';
+  | 'events'
+  | 'members';
 
 export interface PortalFocalPoint {
   /** Horizontal focal percentage inside the Alohomora artwork */
@@ -494,6 +495,7 @@ export const CHAPTER_SCROLL_TARGETS: Record<ScrollChapterId, number> = {
   about: 0.68,
   who: 0.82,
   events: 0.97,
+  members: 1,
 };
 
 /**
