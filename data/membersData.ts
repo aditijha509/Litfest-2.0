@@ -270,6 +270,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     name: 'Member One',
     role: 'PR Lead',
     titleBadge: 'Envoys & Heralds',
+    cardImageUrl: '/assets/members/pr/card-1.png',
   },
   {
     id: 'pt-2',
@@ -349,6 +350,14 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     role: 'Outreach Coordinator',
     titleBadge: 'Envoys & Heralds',
     cardImageUrl: '/assets/members/pr/card-12.png',
+  },
+  {
+    id: 'pt-12',
+    team: 'pt',
+    name: 'Member Twelve',
+    role: 'Campus Envoy',
+    titleBadge: 'Envoys & Heralds',
+    cardImageUrl: '/assets/members/pr/card-13.png',
   },
 
   // Management (1=blue-shirt card, 3-13=image (34)..(44) in order; member 2 removed)
