@@ -11,6 +11,12 @@ interface MemberCardProps {
   index: number;
 }
 
+const PLACEHOLDER_NAME_RE = /^(?:Core|Member)\s+[A-Za-z0-9]+$/i;
+
+function isPlaceholderMemberName(name: string): boolean {
+  return PLACEHOLDER_NAME_RE.test(name.trim());
+}
+
 /**
  * Floating Harry Potter-style Member Card.
  * Includes a subtle antique-gold glimmer loader while card images are loading.
@@ -18,6 +24,8 @@ interface MemberCardProps {
 export default function MemberCard({ member, index }: MemberCardProps) {
   const floatDuration = 4.8 + (index % 4) * 0.45;
   const floatDelay = (index % 4) * 0.35;
+  const showName = !isPlaceholderMemberName(member.name);
+  const imageAlt = showName ? member.name : `${member.role} portrait`;
 
   const imgSrc = member.cardImageUrl ?? member.photoUrl;
   const [loaded, setLoaded] = useState(false);
@@ -72,7 +80,7 @@ export default function MemberCard({ member, index }: MemberCardProps) {
         <img
           ref={imgRef}
           src={member.cardImageUrl}
-          alt={member.name}
+          alt={imageAlt}
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
@@ -91,7 +99,7 @@ export default function MemberCard({ member, index }: MemberCardProps) {
                 <img
                   ref={imgRef}
                   src={member.photoUrl}
-                  alt={member.name}
+                  alt={imageAlt}
                   loading="lazy"
                   decoding="async"
                   onLoad={() => setLoaded(true)}
@@ -144,28 +152,32 @@ export default function MemberCard({ member, index }: MemberCardProps) {
       )}
 
       {/* LAYER 3: Dimmed Golden Member Name & @handle centered inside the bottom dark nameplate box */}
-      <div className="absolute inset-x-[10%] bottom-[5%] h-[20%] z-20 flex flex-col items-center justify-center px-1.5 gap-0.5">
-        {member.instagramUrl ? (
-          <a
-            href={member.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${member.name} on Instagram`}
-            className="group/insta flex flex-col items-center max-w-full cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#cbb06a] rounded"
-          >
-            <span className="font-[family-name:var(--font-medieval)] text-[9.5px] sm:text-xs md:text-[15px] tracking-[0.03em] md:tracking-[0.05em] text-[#cbb06a] group-hover/insta:text-[#ffe294] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)] transition-colors">
+      {(showName || member.instagramUrl) && (
+        <div className="absolute inset-x-[10%] bottom-[5%] h-[20%] z-20 flex flex-col items-center justify-center px-1.5 gap-0.5">
+          {member.instagramUrl ? (
+            <a
+              href={member.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={showName ? `${member.name} on Instagram` : `${member.role} on Instagram`}
+              className="group/insta flex flex-col items-center max-w-full cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#cbb06a] rounded"
+            >
+              {showName && (
+                <h3 className="font-[family-name:var(--font-medieval)] text-[9.5px] sm:text-xs md:text-[15px] tracking-[0.03em] md:tracking-[0.05em] text-[#cbb06a] group-hover/insta:text-[#ffe294] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)] transition-colors">
+                  {member.name}
+                </h3>
+              )}
+              <span className="font-[family-name:var(--font-literary)] text-[8.5px] sm:text-[11px] md:text-xs italic text-[#b79b5c] group-hover/insta:text-[#ffe294] group-hover/insta:underline underline-offset-2 text-center leading-tight truncate max-w-full transition-colors">
+                @{member.instagramUrl.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0]}
+              </span>
+            </a>
+          ) : (
+            <h3 className="font-[family-name:var(--font-medieval)] text-[10px] sm:text-sm md:text-base tracking-[0.04em] md:tracking-[0.06em] text-[#cbb06a] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)]">
               {member.name}
-            </span>
-            <span className="font-[family-name:var(--font-literary)] text-[8.5px] sm:text-[11px] md:text-xs italic text-[#b79b5c] group-hover/insta:text-[#ffe294] group-hover/insta:underline underline-offset-2 text-center leading-tight truncate max-w-full transition-colors">
-              @{member.instagramUrl.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0]}
-            </span>
-          </a>
-        ) : (
-          <h3 className="font-[family-name:var(--font-medieval)] text-[10px] sm:text-sm md:text-base tracking-[0.04em] md:tracking-[0.06em] text-[#cbb06a] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)]">
-            {member.name}
-          </h3>
-        )}
-      </div>
+            </h3>
+          )}
+        </div>
+      )}
     </article>
   );
 }
