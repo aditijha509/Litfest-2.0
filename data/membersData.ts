@@ -270,6 +270,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     name: 'Member One',
     role: 'PR Lead',
     titleBadge: 'Envoys & Heralds',
+    cardImageUrl: '/assets/members/pr/card-1.png',
   },
   {
     id: 'pt-2',
@@ -350,15 +351,22 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     titleBadge: 'Envoys & Heralds',
     cardImageUrl: '/assets/members/pr/card-12.webp',
   },
+  {
+    id: 'pt-12',
+    team: 'pt',
+    name: 'Member Twelve',
+    role: 'Campus Envoy',
+    titleBadge: 'Envoys & Heralds',
+    cardImageUrl: '/assets/members/pr/card-13.png',
+  },
 
-  // Management (1=blue-shirt card, 3-13=image (34)..(44) in order; member 2 removed)
+  // Management (1 blank; 2-12=image (34)..(44) in order)
   {
     id: 'management-1',
     team: 'management',
     name: 'Member One',
     role: 'Management Lead',
     titleBadge: 'Order Stewards',
-    cardImageUrl: '/assets/members/management/card-1.webp',
   },
   {
     id: 'management-3',
@@ -449,14 +457,14 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     cardImageUrl: '/assets/members/management/card-13.webp',
   },
 
-  // Technical (1=card-2.webp, 2=empty, 3=card-3.webp)
+  // Technical (1=card-1.webp, 2=empty, 3=card-3.webp)
   {
     id: 'technical-1',
     team: 'technical',
     name: 'Member One',
     role: 'Technical Lead',
     titleBadge: 'Arcane Engineers',
-    cardImageUrl: '/assets/members/technical/card-2.webp',
+    cardImageUrl: '/assets/members/technical/card-1.webp',
   },
   {
     id: 'technical-2',

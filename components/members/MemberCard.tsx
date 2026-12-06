@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { Sparkles, UserRound } from 'lucide-react';
 import type { MemberCardItem } from '@/data/membersData';
 
@@ -12,12 +13,22 @@ interface MemberCardProps {
 
 /**
  * Floating Harry Potter-style Member Card.
- * Places the member's photo cleanly behind the transparent scalloped-arch PNG frame
- * so the gold border wraps naturally over the portrait edges.
+ * Includes a subtle antique-gold glimmer loader while card images are loading.
  */
 export default function MemberCard({ member, index }: MemberCardProps) {
   const floatDuration = 4.8 + (index % 4) * 0.45;
   const floatDelay = (index % 4) * 0.35;
+
+  const imgSrc = member.cardImageUrl ?? member.photoUrl;
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setLoaded(false);
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [imgSrc]);
 
   return (
     <article
@@ -37,15 +48,38 @@ export default function MemberCard({ member, index }: MemberCardProps) {
         }}
       />
 
+      {/* Compact Gold Glimmer Loader while image is loading */}
+      {imgSrc && !loaded && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-15 rounded-xl md:rounded-2xl overflow-hidden bg-[#0a0a0d] border border-[#cbb06a]/20 flex items-center justify-center"
+        >
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(110deg, transparent 20%, rgba(203, 176, 106, 0.15) 50%, transparent 80%)',
+              animation: 'glimmerSweep 1.35s ease-in-out infinite',
+            }}
+          />
+          <Sparkles className="h-4 w-4 text-[#cbb06a]/55 animate-pulse" />
+        </div>
+      )}
+
       {member.cardImageUrl ? (
         /* Pre-composed full card image kept intact without cutting any edges */
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
+          ref={imgRef}
           src={member.cardImageUrl}
           alt={member.name}
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 z-10 h-full w-full rounded-xl md:rounded-2xl object-contain object-center select-none pointer-events-none"
+          onLoad={() => setLoaded(true)}
+          onError={() => setLoaded(true)}
+          className={`absolute inset-0 z-10 h-full w-full rounded-xl md:rounded-2xl object-contain object-center select-none pointer-events-none transition-opacity duration-300 ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
         />
       ) : (
         <>
@@ -55,11 +89,16 @@ export default function MemberCard({ member, index }: MemberCardProps) {
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
+                  ref={imgRef}
                   src={member.photoUrl}
                   alt={member.name}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover brightness-[0.96] contrast-[1.04]"
+                  onLoad={() => setLoaded(true)}
+                  onError={() => setLoaded(true)}
+                  className={`h-full w-full object-cover brightness-[0.96] contrast-[1.04] transition-opacity duration-300 ${
+                    loaded ? 'opacity-100' : 'opacity-0'
+                  }`}
                   style={{
                     objectPosition: member.photoPosition ?? '50% 25%',
                     transform: member.photoScale
