@@ -3,7 +3,7 @@
 import { Sparkles, UserRound } from 'lucide-react';
 import type { MemberCardItem } from '@/data/membersData';
 
-export const MEMBER_CARD_OVERLAY_SRC = '/assets/member-card-overlay.png';
+export const MEMBER_CARD_OVERLAY_SRC = '/assets/member-card-overlay.webp';
 
 interface MemberCardProps {
   member: MemberCardItem;
