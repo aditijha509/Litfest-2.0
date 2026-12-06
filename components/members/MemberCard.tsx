@@ -1,10 +1,9 @@
 'use client';
 
-import Image from 'next/image';
 import { Sparkles, UserRound } from 'lucide-react';
 import type { MemberCardItem } from '@/data/membersData';
 
-export const MEMBER_CARD_SRC = '/assets/member-phoenix-card.jpg';
+export const MEMBER_CARD_OVERLAY_SRC = '/assets/member-card-overlay.png';
 
 interface MemberCardProps {
   member: MemberCardItem;
@@ -13,8 +12,8 @@ interface MemberCardProps {
 
 /**
  * Floating Harry Potter-style Member Card.
- * Uses the dimmed antique-gold scalloped frame with the upper window reserved
- * for the member's photo and the bottom nameplate box displaying the member name.
+ * Places the member's photo cleanly behind the transparent scalloped-arch PNG frame
+ * so the gold border wraps naturally over the portrait edges.
  */
 export default function MemberCard({ member, index }: MemberCardProps) {
   const floatDuration = 4.8 + (index % 4) * 0.45;
@@ -22,11 +21,10 @@ export default function MemberCard({ member, index }: MemberCardProps) {
 
   return (
     <article
-      className="group relative flex flex-col w-full aspect-[2/3] rounded-lg md:rounded-xl overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-1.5"
+      className="group relative flex flex-col w-full aspect-[714/1024] rounded-xl md:rounded-2xl overflow-hidden transition-transform duration-300 ease-out hover:-translate-y-1.5"
       style={{
         animation: `memberFloat ${floatDuration}s ease-in-out ${floatDelay}s infinite alternate`,
-        boxShadow:
-          '0 18px 36px -12px rgba(0,0,0,0.92), 0 0 22px -8px rgba(180,145,76,0.18)',
+        filter: 'drop-shadow(0 18px 26px rgba(0, 0, 0, 0.88))',
       }}
     >
       {/* Subtle antique-gold hover aura */}
@@ -39,56 +37,95 @@ export default function MemberCard({ member, index }: MemberCardProps) {
         }}
       />
 
-      {/* Dimmed Antique-Gold Scalloped Frame (no phoenix) */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={MEMBER_CARD_SRC}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover object-center brightness-[0.88] contrast-[1.08] saturate-[0.85] select-none pointer-events-none"
-      />
-
-      {/* Upper Portrait Window where member photos go */}
-      <div className="absolute inset-x-[9.5%] top-[10.5%] bottom-[31.5%] z-10 rounded-md overflow-hidden flex items-center justify-center">
-        {member.photoUrl ? (
-          <>
-            <Image
-              src={member.photoUrl}
-              alt={member.name}
-              fill
-              sizes="(max-width: 768px) 26vw, 220px"
-              className="object-cover object-center"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                boxShadow: 'inset 0 0 22px 6px rgba(6, 6, 8, 0.72)',
-              }}
-            />
-          </>
-        ) : (
-          <div className="flex flex-col items-center justify-center text-[#b89a5a]/50">
-            <div className="relative flex items-center justify-center h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 rounded-full bg-[#09090b]/75">
-              <UserRound
-                className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 text-[#bfa264]/65"
-                aria-hidden="true"
-              />
-              <Sparkles
-                className="h-2 w-2 sm:h-2.5 sm:w-2.5 md:h-3 md:w-3 text-[#d4b878]/70 absolute -top-0.5 -right-0.5"
-                aria-hidden="true"
-              />
-            </div>
+      {member.cardImageUrl ? (
+        /* Pre-composed full card image kept intact without cutting any edges */
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={member.cardImageUrl}
+          alt={member.name}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 z-10 h-full w-full rounded-xl md:rounded-2xl object-contain object-center select-none pointer-events-none"
+        />
+      ) : (
+        <>
+          {/* LAYER 1 (Behind Frame): Member Photo tucked inside the upper arch bounds */}
+          <div className="absolute inset-x-[4%] top-[3.5%] bottom-[27%] z-0 rounded-t-xl overflow-hidden bg-[#08080a] flex items-center justify-center">
+            {member.photoUrl ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={member.photoUrl}
+                  alt={member.name}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover brightness-[0.96] contrast-[1.04]"
+                  style={{
+                    objectPosition: member.photoPosition ?? '50% 25%',
+                    transform: member.photoScale
+                      ? `scale(${member.photoScale})`
+                      : undefined,
+                    transformOrigin: member.photoPosition ?? '50% 25%',
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    boxShadow: 'inset 0 0 24px 6px rgba(5, 5, 7, 0.65)',
+                  }}
+                />
+              </>
+            ) : (
+              <div className="flex flex-col items-center justify-center text-[#b89a5a]/50">
+                <div className="relative flex items-center justify-center h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 rounded-full bg-[#0d0d10]/85">
+                  <UserRound
+                    className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 text-[#bfa264]/65"
+                    aria-hidden="true"
+                  />
+                  <Sparkles
+                    className="h-2 w-2 sm:h-2.5 sm:w-2.5 md:h-3 md:w-3 text-[#d4b878]/70 absolute -top-0.5 -right-0.5"
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      {/* Dimmed Golden Member Name centered inside the bottom dark nameplate box */}
-      <div className="absolute inset-x-[10%] bottom-[5%] h-[20%] z-10 flex items-center justify-center px-1.5">
-        <h3 className="font-[family-name:var(--font-medieval)] text-[10px] sm:text-sm md:text-base tracking-[0.04em] md:tracking-[0.06em] text-[#cbb06a] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)]">
-          {member.name}
-        </h3>
+          {/* LAYER 2 (On Top): Transparent Scalloped Gold Frame Overlay */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MEMBER_CARD_OVERLAY_SRC}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 z-10 h-full w-full object-fill brightness-[0.9] contrast-[1.06] saturate-[0.88] select-none pointer-events-none"
+          />
+        </>
+      )}
+
+      {/* LAYER 3: Dimmed Golden Member Name & @handle centered inside the bottom dark nameplate box */}
+      <div className="absolute inset-x-[10%] bottom-[5%] h-[20%] z-20 flex flex-col items-center justify-center px-1.5 gap-0.5">
+        {member.instagramUrl ? (
+          <a
+            href={member.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${member.name} on Instagram`}
+            className="group/insta flex flex-col items-center max-w-full cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#cbb06a] rounded"
+          >
+            <span className="font-[family-name:var(--font-medieval)] text-[9.5px] sm:text-xs md:text-[15px] tracking-[0.03em] md:tracking-[0.05em] text-[#cbb06a] group-hover/insta:text-[#ffe294] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)] transition-colors">
+              {member.name}
+            </span>
+            <span className="font-[family-name:var(--font-literary)] text-[8.5px] sm:text-[11px] md:text-xs italic text-[#b79b5c] group-hover/insta:text-[#ffe294] group-hover/insta:underline underline-offset-2 text-center leading-tight truncate max-w-full transition-colors">
+              @{member.instagramUrl.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0]}
+            </span>
+          </a>
+        ) : (
+          <h3 className="font-[family-name:var(--font-medieval)] text-[10px] sm:text-sm md:text-base tracking-[0.04em] md:tracking-[0.06em] text-[#cbb06a] text-center leading-tight truncate max-w-full drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)]">
+            {member.name}
+          </h3>
+        )}
       </div>
     </article>
   );
