@@ -472,7 +472,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     name: 'Member Two',
     role: 'Web Architect',
     titleBadge: 'Arcane Engineers',
-    cardImageUrl: '/assets/members/technical/card-1.webp'
+    cardImageUrl: '/assets/members/technical/card-2.webp'
   },
   {
     id: 'technical-3',
