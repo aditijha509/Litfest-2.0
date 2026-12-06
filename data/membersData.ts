@@ -42,8 +42,8 @@ export const CORE_MEMBERS: MemberCardItem[] = [
     name: 'Smita Das',
     role: 'President',
     titleBadge: 'Core Council',
-    photoUrl:'',
-    instagramUrl:''
+    photoUrl:'/assets/Offices_Bearers/card-1.webp',
+    instagramUrl:'https://www.instagram.com/smiiittenn?lqvp=N3dxaGJyM2Y3YXQw'
   },
   {
     id: 'core-2',
@@ -247,7 +247,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     role: 'Member',
     titleBadge: 'Chronicle Scribes',
     cardImageUrl: '/assets/members/content/card-6.webp',
-    instagramUrl:' https://www.instagram.com/_.pratyyushh._?dmpr=MW10aXNhYmczOWs4Mg=='
+    instagramUrl:'https://www.instagram.com/_.pratyyushh._?dmpr=MW10aXNhYmczOWs4Mg=='
   },
   {
     id: 'content-9',
@@ -265,7 +265,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     role: 'Member',
     titleBadge: 'Chronicle Scribes',
     cardImageUrl: '/assets/members/content/card-8.webp',
-    instagramUrl:' https://www.instagram.com/adoreavie?jplx=M3NrcDZoYnZtYmd2'
+    instagramUrl:'https://www.instagram.com/adoreavie?jplx=M3NrcDZoYnZtYmd2'
   },
   {
     id: 'content-11',
@@ -338,17 +338,17 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     role: 'Co-Lead',
     titleBadge: 'Envoys & Heralds',
     cardImageUrl: '/assets/members/pr/card-4.webp',
-    instagramUrl:' https://www.instagram.com/shivam_mishra_008?dmpr=MXVmdnIxZ204bGl5Nw=='
+    instagramUrl:'https://www.instagram.com/shivam_mishra_008?dmpr=MXVmdnIxZ204bGl5Nw=='
   },
-  {
-    id: 'pt-4',
-    team: 'pt',
-    name: 'Anshu Kumar',
-    role: 'Campus Herald',
-    titleBadge: 'Envoys & Heralds',
-    cardImageUrl: '/assets/members/pr/card-6.webp',
-    instagramUrl:'https://www.instagram.com/anshhhu_1104/?hl=en'
-  },
+  // {
+  //   id: 'pt-4',
+  //   team: 'pt',
+  //   name: 'Anshu Kumar',
+  //   role: 'Campus Herald',
+  //   titleBadge: 'Envoys & Heralds',
+  //   cardImageUrl: '/assets/members/pr/card-6.webp',
+  //   instagramUrl:'https://www.instagram.com/anshhhu_1104/?hl=en'
+  // },
   {
     id: 'pt-5',
     team: 'pt',
@@ -430,7 +430,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     name: 'N Kranti Kiran',
     role: 'Management Lead',
     titleBadge: 'Order Stewards',
-    photoUrl:'/assets/members/management/card-1.webp',
+    photoUrl:'/assets/members/management/card-1.5.webp',
     instagramUrl:'https://www.instagram.com/im_kranti_?evlk=MXhiZXZlam55MG1uMA=='
   },
   {
@@ -541,6 +541,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     role: 'Technical Lead',
     titleBadge: 'Arcane Engineers',
     cardImageUrl: '/assets/members/technical/card-1.webp',
+    instagramUrl:'https://www.instagram.com/samantaray_khush_/'
   },
   {
     id: 'technical-2',
@@ -549,10 +550,21 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     role: 'Co-Lead',
     titleBadge: 'Arcane Engineers',
     photoUrl:'/assets/members/technical/card-4.webp',
-    instagramUrl:' https://www.instagram.com/vaibhawsagar_52?evlk=emY4anQwZDYxdnM3'
+    instagramUrl:'https://www.instagram.com/vaibhawsagar_52?evlk=emY4anQwZDYxdnM3'
   },
   {
     id: 'technical-3',
+    team: 'technical',
+    name: 'Anshu Kumar',
+    role: 'Campus Herald',
+    titleBadge: 'Envoys & Heralds',
+    cardImageUrl: '/assets/members/pr/card-6.webp',
+    instagramUrl:'https://www.instagram.com/anshhhu_1104/?hl=en'
+
+  },
+
+  {
+    id: 'technical-4',
     team: 'technical',
     name: 'Satyam Jaiswal',
     role: 'Systems Crafter',
@@ -568,7 +580,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
   //   titleBadge: 'Arcane Engineers',
   // },
    {
-    id: 'technical-4',
+    id: 'technical-5',
     team: 'technical',
     name: 'Shrestha Sahoo',
     role: 'Member',
@@ -577,7 +589,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     instagramUrl:'https://www.instagram.com/_shreshyyy_?bqrl=MW84cTF1bzR3OXF2YQ=='
   },
   {
-    id: 'technical-5',
+    id: 'technical-6',
     team: 'technical',
     name: 'Nandini',
     role: 'Sound Wizard',
@@ -586,7 +598,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     instagramUrl:'https://www.instagram.com/nandini30167?bqrl=MWR0cnVxZzF1NXg3eQ=='
   },
   {
-    id: 'technical-6',
+    id: 'technical-7',
     team: 'technical',
     name: 'Sumeet Paul',
     role: 'Lighting Artisan',
@@ -627,6 +639,15 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     instagramUrl:'https://www.instagram.com/niikk_._._?knvt=dXR3N2I1dzM0N3d0&utm_source=qr'
   },
   {
+    id: 'photography-6',
+    team: 'photography',
+    name: 'Harsh Kumar',
+    role: 'Candid Seeker',
+    titleBadge: 'Pensieve Lens',
+    photoUrl: '/assets/members/media/card-6.webp',
+    instagramUrl:'https://www.instagram.com/harshchauhan.0.7?dmpr=YWFyeXFpd28wbnpx&utm_source=qr'
+  },
+  {
     id: 'photography-3',
     team: 'photography',
     name: 'Shashank kumar',
@@ -642,7 +663,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     role: 'Visual Editor',
     titleBadge: 'Pensieve Lens',
     cardImageUrl: '/assets/members/media/card-4.webp',
-    instagramUrl:' https://www.instagram.com/ni5huwu/'
+    instagramUrl:'https://www.instagram.com/ni5huwu/'
   },
   {
     id: 'photography-5',
@@ -653,15 +674,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     cardImageUrl: '/assets/members/media/card-5.webp',
     instagramUrl:'https://www.instagram.com/shreyyaa_2601?hvrq=MXZ5OWY4M2Jlc3J3'
   },
-  {
-    id: 'photography-6',
-    team: 'photography',
-    name: 'Harsh Kumar',
-    role: 'Candid Seeker',
-    titleBadge: 'Pensieve Lens',
-    photoUrl: '/assets/members/media/card-6.webp',
-    instagramUrl:'https://www.instagram.com/harshchauhan.0.7?dmpr=YWFyeXFpd28wbnpx&utm_source=qr'
-  },
+  
   {
     id: 'photography-7',
     team: 'photography',
@@ -694,7 +707,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     role: 'Social Media Lead',
     titleBadge: 'Owl Post',
     cardImageUrl: '/assets/members/social-media/card-1.webp',
-    instagramUrl:' https://www.instagram.com/barely_aditi?cnvx=NHlha3ZyaGc1ajk0'
+    instagramUrl:'https://www.instagram.com/barely_aditi?cnvx=NHlha3ZyaGc1ajk0'
   },
   {
     id: 'social-2',
@@ -705,4 +718,14 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     cardImageUrl: '/assets/members/social-media/card-2.webp',
     instagramUrl:'https://www.instagram.com/subha._smruti?avpt=NDBzd3puNjY0YXZy&utm_source=qr'
   },
+  {
+    id: 'social-3',
+    team: 'social-media',
+    name: 'Zaid',
+    role: 'Reel Conjurer',
+    titleBadge: 'Owl Post',
+    photoUrl: '/assets/members/social-media/card-3.webp',
+    instagramUrl:'https://www.instagram.com/_zaid.06_?evlk=MWljN25vaWo2ZGowMA=='
+  },
+
 ];
