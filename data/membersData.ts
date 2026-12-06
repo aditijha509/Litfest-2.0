@@ -558,7 +558,7 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     name: 'Anshu Kumar',
     role: 'Campus Herald',
     titleBadge: 'Envoys & Heralds',
-    cardImageUrl: '/assets/members/pr/card-6.webp',
+    cardImageUrl: '/assets/members/technical/card-6.webp',
     instagramUrl:'https://www.instagram.com/anshhhu_1104/?hl=en'
 
   },
