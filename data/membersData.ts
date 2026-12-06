@@ -360,14 +360,13 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     cardImageUrl: '/assets/members/pr/card-13.png',
   },
 
-  // Management (1=blue-shirt card, 3-13=image (34)..(44) in order; member 2 removed)
+  // Management (1 blank; 2-12=image (34)..(44) in order)
   {
     id: 'management-1',
     team: 'management',
     name: 'Member One',
     role: 'Management Lead',
     titleBadge: 'Order Stewards',
-    cardImageUrl: '/assets/members/management/card-1.png',
   },
   {
     id: 'management-3',
@@ -458,14 +457,14 @@ export const ELYSIUM_MEMBERS: MemberCardItem[] = [
     cardImageUrl: '/assets/members/management/card-13.png',
   },
 
-  // Technical (1=card-2.png, 2=empty, 3=card-3.png)
+  // Technical (1=card-1.png, 2=empty, 3=card-3.png)
   {
     id: 'technical-1',
     team: 'technical',
     name: 'Member One',
     role: 'Technical Lead',
     titleBadge: 'Arcane Engineers',
-    cardImageUrl: '/assets/members/technical/card-2.png',
+    cardImageUrl: '/assets/members/technical/card-1.png',
   },
   {
     id: 'technical-2',
