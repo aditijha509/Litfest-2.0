@@ -263,3 +263,12 @@ body.snitch-cursor-active * {
     transform: translate3d(0, -8px, 0);
   }
 }
+
+@keyframes glimmerSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
