@@ -48,7 +48,7 @@ export default function MeetOurMembersSection({
           Meet Our Members
         </h2>
         <p className="mt-1.5 font-[family-name:var(--font-manuscript)] text-[10px] sm:text-xs tracking-[0.28em] uppercase text-[#d8b878]/85">
-          {showDomains ? 'Guild Domains' : 'Core Council'}
+          {showDomains ? 'Guild Domains' : 'Office Bearers'}
         </p>
       </header>
 
@@ -83,7 +83,7 @@ export default function MeetOurMembersSection({
               className="inline-flex items-center gap-2 min-h-[40px] px-5 py-2 rounded-lg bg-transparent border border-[#c9a460]/65 hover:border-[#ecc977] text-[#e7d4ab] hover:text-white font-[family-name:var(--font-medieval)] text-xs sm:text-sm tracking-[0.1em] uppercase transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460]"
             >
               <ChevronUp className="h-4 w-4 text-[#d8b878]" aria-hidden="true" />
-              <span>Back to Core</span>
+              <span>Back to Office Bearers</span>
             </button>
           </div>
 
@@ -117,11 +117,11 @@ export default function MeetOurMembersSection({
               })}
             </div>
 
-            {/* Right: Selected Domain Members (6 visible on desktop in 3x2) */}
+            {/* Right: Selected Domain Members */}
             <div
               role="tabpanel"
               aria-label={`${MEMBER_TEAMS.find((t) => t.id === activeTeam)?.label ?? ''} members`}
-              className="w-full max-w-[760px] grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5 md:gap-4 items-stretch md:[&>*:nth-child(n+7)]:hidden"
+              className="w-full max-w-[760px] grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5 md:gap-4 items-stretch"
             >
               {visibleMembers.map((member, index) => (
                 <MemberCard key={member.id} member={member} index={index} />
