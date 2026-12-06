@@ -36,6 +36,15 @@ export default function nextConfig(phase: string): NextConfig {
             },
           ],
         },
+        {
+          source: '/assets/members/:path*',
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'public, max-age=604800, stale-while-revalidate=2592000',
+            },
+          ],
+        },
       ];
     },
     output: 'standalone',

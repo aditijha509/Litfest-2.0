@@ -1206,6 +1206,8 @@ export default function ScrollExperience() {
                 src={EVENTS_STADIUM_SRC}
                 alt="Blood moon rising over the Hogwarts Quidditch Stadium"
                 fill
+                loading="lazy"
+                decoding="async"
                 sizes="100vw"
                 className="object-cover object-center blur-none brightness-[0.82] contrast-[1.06]"
               />
