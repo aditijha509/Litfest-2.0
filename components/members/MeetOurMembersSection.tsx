@@ -38,9 +38,6 @@ export default function MeetOurMembersSection({
     >
       {/* Top Heading */}
       <header className="relative z-10 text-center mb-6 sm:mb-8">
-        <p className="font-[family-name:var(--font-manuscript)] text-[9px] sm:text-xs tracking-[0.34em] uppercase text-[#a7c8c6] mb-1">
-          THE ELYSIUM GUILD
-        </p>
         <h2
           id="meet-our-members-heading"
           className="font-[family-name:var(--font-medieval)] text-2xl sm:text-4xl lg:text-[2.6rem] tracking-[0.08em] text-[#eef6f5] drop-shadow-[0_4px_18px_rgba(0,0,0,0.92)]"
@@ -87,14 +84,13 @@ export default function MeetOurMembersSection({
             </button>
           </div>
 
-          {/* Left Vertical Domain Selector + Right Members Grid */}
-          <div className="w-full grid grid-cols-[108px_1fr] sm:grid-cols-[180px_1fr] md:grid-cols-[220px_1fr] gap-3 sm:gap-6 md:gap-8 items-start">
-            {/* Left: Vertical Domain Selector */}
+          {/* Horizontal Domain Selector (mobile) / Left Vertical Sidebar (desktop) + Members Grid */}
+          <div className="w-full grid grid-cols-1 md:grid-cols-[220px_1fr] gap-5 md:gap-8 items-start">
+            {/* Domain Selector */}
             <div
               role="tablist"
               aria-label="Guild domains"
-              aria-orientation="vertical"
-              className="sticky top-20 flex flex-col gap-1.5 sm:gap-2 w-full"
+              className="flex flex-row flex-wrap justify-center gap-1.5 md:sticky md:top-20 md:flex-col md:flex-nowrap md:justify-start md:gap-2 w-full"
             >
               {MEMBER_TEAMS.map((team) => {
                 const isActive = activeTeam === team.id;
@@ -105,7 +101,7 @@ export default function MeetOurMembersSection({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveTeam(team.id)}
-                    className={`w-full text-left min-h-[38px] sm:min-h-[44px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg bg-transparent font-[family-name:var(--font-medieval)] text-[10.5px] sm:text-sm tracking-[0.05em] sm:tracking-[0.08em] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460] ${
+                    className={`w-auto md:w-full text-center md:text-left whitespace-nowrap min-h-[36px] md:min-h-[44px] px-3 md:px-4 py-1.5 md:py-2 rounded-lg bg-transparent font-[family-name:var(--font-medieval)] text-[11px] sm:text-xs md:text-sm tracking-[0.05em] md:tracking-[0.08em] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9a460] ${
                       isActive
                         ? 'text-[#f7e7c6] border border-[#c9a460]/85 shadow-[0_0_14px_rgba(201,164,96,0.22)]'
                         : 'text-[#9fb5b4] border border-transparent hover:text-[#f2e7d2] hover:border-[#c9a460]/30'
@@ -117,11 +113,11 @@ export default function MeetOurMembersSection({
               })}
             </div>
 
-            {/* Right: Selected Domain Members */}
+            {/* Selected Domain Members (3 cards per row on phone and desktop, preserving exact order) */}
             <div
               role="tabpanel"
               aria-label={`${MEMBER_TEAMS.find((t) => t.id === activeTeam)?.label ?? ''} members`}
-              className="w-full max-w-[760px] grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3.5 md:gap-4 items-stretch"
+              className="w-full max-w-[760px] mx-auto md:mx-0 grid grid-cols-3 gap-2 sm:gap-3.5 md:gap-4 items-stretch"
             >
               {visibleMembers.map((member, index) => (
                 <MemberCard key={member.id} member={member} index={index} />

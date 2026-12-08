@@ -1,7 +1,8 @@
 'use client';
 
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import Image from 'next/image';
+import GlimmerLoader from '@/components/GlimmerLoader';
 
 interface ScrollRollerProps {
   position: 'top' | 'bottom';
@@ -13,6 +14,7 @@ interface ScrollRollerProps {
  */
 const ScrollRoller = forwardRef<HTMLDivElement, ScrollRollerProps>(
   function ScrollRoller({ position }, ref) {
+    const [loaded, setLoaded] = useState(false);
     const src =
       position === 'top'
         ? '/assets/webp/scroll-top-roller.webp'
@@ -30,6 +32,9 @@ const ScrollRoller = forwardRef<HTMLDivElement, ScrollRollerProps>(
           ref={ref}
           className={`relative w-full ${aspectClass} md:drop-shadow-[0_6px_14px_rgba(0,0,0,0.78)]`}
         >
+          {!loaded && (
+            <GlimmerLoader tone="gold" className="rounded-full opacity-75" />
+          )}
           <Image
             src={src}
             alt=""
@@ -37,7 +42,11 @@ const ScrollRoller = forwardRef<HTMLDivElement, ScrollRollerProps>(
             loading="lazy"
             decoding="async"
             sizes="(max-width: 640px) 90vw, 480px"
-            className="object-contain pointer-events-none"
+            onLoad={() => setLoaded(true)}
+            onError={() => setLoaded(true)}
+            className={`object-contain pointer-events-none transition-opacity duration-300 ${
+              loaded ? 'opacity-100' : 'opacity-0'
+            }`}
           />
         </div>
       </div>

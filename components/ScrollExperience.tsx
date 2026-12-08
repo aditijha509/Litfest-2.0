@@ -5,7 +5,10 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+
+gsap.registerPlugin(ScrollTrigger);
 import { ChevronDown } from 'lucide-react';
 import { isCoarsePointerOrMobile } from '@/hooks/use-mobile';
 import WebGLAtmosphere, {
@@ -18,6 +21,7 @@ import ElysiumTitle from '@/components/ElysiumTitle';
 import AboutPlaque, { ABOUT_INK_LINES } from '@/components/AboutPlaque';
 import WhoAreWeSection from '@/components/WhoAreWeSection';
 import MeetOurMembersSection from '@/components/members/MeetOurMembersSection';
+import Footer from '@/components/Footer';
 import SnitchCursor from '@/components/SnitchCursor';
 import TopNavBar from '@/components/TopNavBar';
 import { GothicAmbienceEngine } from '@/lib/ambientAudio';
@@ -55,6 +59,8 @@ export default function ScrollExperience() {
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const desktopEventsWrapRef = useRef<HTMLDivElement | null>(null);
+  const mobileEventsTransitionRef = useRef<HTMLDivElement | null>(null);
+  const mobileMembersWrapRef = useRef<HTMLDivElement | null>(null);
   const membersSectionRef = useRef<HTMLElement | null>(null);
   const isDesktopRef = useRef<boolean>(false);
   const alohomoraPortalRef = useRef<AlohomoraPortalHandle | null>(null);
@@ -712,6 +718,42 @@ export default function ScrollExperience() {
     };
   }, [autostart, applyScrollProgress, playScaryIntro, syncScrollFromViewport]);
 
+  // Mobile-only GSAP ScrollTrigger crossfade between Events and Meet Our Members
+  // (matches Who Are We? -> Events fade + 28px rise over the continuous Quidditch Stadium)
+  useEffect(() => {
+    if (isDesktop) return;
+    const triggerEl = mobileMembersWrapRef.current;
+    const eventsEl = mobileEventsTransitionRef.current;
+    const membersEl = membersSectionRef.current;
+    if (!triggerEl || !eventsEl || !membersEl) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: triggerEl,
+          start: 'top 95%',
+          end: 'top 25%',
+          scrub: 0.35,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      tl.fromTo(
+        eventsEl,
+        { opacity: 1, y: 0 },
+        { opacity: 0, y: -28, ease: 'sine.inOut', duration: 0.6 },
+        0,
+      ).fromTo(
+        membersEl,
+        { opacity: 0, y: 28 },
+        { opacity: 1, y: 0, ease: 'power3.out', duration: 0.7 },
+        0.2,
+      );
+    });
+
+    return () => ctx.revert();
+  }, [isDesktop]);
+
   const handleToggleSound = useCallback(() => {
     if (!audioRef.current) {
       audioRef.current = new GothicAmbienceEngine();
@@ -1032,10 +1074,12 @@ export default function ScrollExperience() {
                 />
               </div>
 
-              <EventsSection
-                sectionRef={eventsLayerRef}
-                onScrollModalChange={handleScrollModalChange}
-              />
+              <div ref={mobileEventsTransitionRef} className="absolute inset-0 z-32">
+                <EventsSection
+                  sectionRef={eventsLayerRef}
+                  onScrollModalChange={handleScrollModalChange}
+                />
+              </div>
             </>
           )}
 
@@ -1192,37 +1236,20 @@ export default function ScrollExperience() {
                 flowMode
               />
               <MeetOurMembersSection sectionRef={membersSectionRef} />
+              <Footer onJumpToChapter={handleJumpToChapter} />
             </div>
           </div>
         </div>
       )}
 
-      {/* MOBILE SCROLLABLE MEET OUR MEMBERS: Same Quidditch Stadium Backdrop below Events */}
+      {/* MOBILE SCROLLABLE MEET OUR MEMBERS: Crossfades smoothly over the shared Quidditch Stadium */}
       {!isDesktop && (
-        <div className="relative z-35 w-full">
-          <div className="sticky top-0 h-screen w-full overflow-hidden pointer-events-none">
-            <div className="relative h-full w-full">
-              <Image
-                src={EVENTS_STADIUM_SRC}
-                alt="Blood moon rising over the Hogwarts Quidditch Stadium"
-                fill
-                loading="lazy"
-                decoding="async"
-                sizes="100vw"
-                className="object-cover object-center blur-none brightness-[0.82] contrast-[1.06]"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(ellipse at 50% 42%, rgba(18, 4, 4, 0.14) 0%, rgba(6, 3, 4, 0.56) 68%, rgba(3, 3, 4, 0.88) 100%)',
-                }}
-              />
-            </div>
-          </div>
-          <div className="relative z-10 -mt-[100vh]">
-            <MeetOurMembersSection sectionRef={membersSectionRef} />
-          </div>
+        <div
+          ref={mobileMembersWrapRef}
+          className="relative z-35 w-full bg-transparent"
+        >
+          <MeetOurMembersSection sectionRef={membersSectionRef} />
+          <Footer onJumpToChapter={handleJumpToChapter} />
         </div>
       )}
     </div>

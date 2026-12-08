@@ -342,33 +342,33 @@ export default function EventsSection({
       data-scroll-state={interactionState}
       className={
         flowMode
-          ? 'relative z-20 flex flex-col items-center w-full min-h-[100svh] px-6 lg:px-10 pt-24 pb-36 pointer-events-auto'
-          : 'absolute inset-0 z-32 flex flex-col items-center justify-center px-4 sm:px-6 pt-16 pb-6 opacity-0 invisible pointer-events-none overflow-hidden'
+          ? 'relative z-20 flex flex-col items-center w-full min-h-[100svh] px-6 lg:px-10 pt-36 lg:pt-40 pb-36 pointer-events-auto'
+          : 'absolute inset-0 z-32 flex flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-4 opacity-0 invisible pointer-events-none overflow-hidden'
       }
     >
       {/* Archive Header */}
       <header
         className={`relative z-10 text-center ${
-          flowMode ? 'mb-12' : 'mb-4 sm:mb-6'
+          flowMode ? 'mb-10' : 'mb-2.5 sm:mb-5'
         } transition-opacity duration-400 ${
           activeEvent ? 'opacity-25' : 'opacity-100'
         }`}
       >
-        <p className="font-[family-name:var(--font-manuscript)] text-[10px] sm:text-xs tracking-[0.34em] uppercase text-[#a7c8c6] mb-1.5">
+        <p className="font-[family-name:var(--font-manuscript)] text-[9px] sm:text-xs tracking-[0.34em] uppercase text-[#a7c8c6] mb-1">
           THE ELYSIUM ARCHIVES
         </p>
         <h2
           id="events-archive-heading"
-          className="font-[family-name:var(--font-medieval)] text-[1.6rem] sm:text-[2.3rem] md:text-[2.7rem] tracking-[0.14em] uppercase text-[#f2e8dc] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]"
+          className="font-[family-name:var(--font-medieval)] text-[1.4rem] sm:text-[2.3rem] md:text-[2.7rem] tracking-[0.12em] sm:tracking-[0.14em] uppercase text-[#f2e8dc] [text-shadow:0_4px_18px_rgba(0,0,0,0.95)] md:[text-shadow:none] md:drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]"
         >
           EVENTS &amp; ENCHANTMENTS
         </h2>
         <p className="mt-1 font-[family-name:var(--font-literary)] italic text-xs sm:text-base text-[#cde0de]/85">
-          &ldquo;Five scrolls. Five stories waiting to unfold.&rdquo;
+          &ldquo;Six scrolls. Six stories waiting to unfold.&rdquo;
         </p>
       </header>
 
-      {/* Five Closed Scrolls Collection */}
+      {/* Six Closed Scrolls Collection */}
       <ScrollCollection
         events={ELYSIUM_EVENTS}
         activeEventId={activeEvent?.id ?? null}

@@ -21,7 +21,7 @@ export default function ScrollCollection({
   onSelect,
 }: ScrollCollectionProps) {
   return (
-    <div className="relative z-10 w-full max-w-[min(96vw,540px)] flex flex-col gap-1.5 sm:gap-2.5 px-1">
+    <div className="relative z-10 w-full max-w-[min(96vw,540px)] flex flex-col -space-y-1 sm:space-y-0 sm:gap-2 px-1">
       {events.map((event, index) => (
         <EventScroll
           key={event.id}

@@ -15,22 +15,22 @@ export interface ElysiumEventItem {
   venue: string;
   rules: string;
   registrationLabel?: string;
+  registrationUrl?: string;
   sealMotif: EventSealMotif;
 }
 
 /**
- * Central editable event archive for Elysium.
- * Replace placeholder values below with final event details when ready.
+ * Central event archive for Elysium.
  */
 export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
   {
     id: 'event-01',
     number: '01',
-    title: 'Event One',
+    title: 'Kabhi Quiz Kabhi Fun',
     description: [
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit,',
-      'sed do eiusmod tempor incididunt ut labore et dolore',
-      'magna aliqua, ut enim ad minim veniam quis.',
+      'A fast, chaotic quiz full of literature, pop culture,',
+      'and trick questions. Play in teams, think on your feet,',
+      'and expect the unexpected.',
     ],
     date: 'To be announced.',
     time: 'To be announced.',
@@ -41,11 +41,11 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
   {
     id: 'event-02',
     number: '02',
-    title: 'Event Two',
+    title: 'Unfiltered — Open Mic',
     description: [
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit,',
-      'sed do eiusmod tempor incididunt ut labore et dolore',
-      'magna aliqua, ut enim ad minim veniam quis.',
+      'Poetry, shayari, singing, and storytelling on an open stage',
+      'with a witty panel, live dares, and self-rating twists.',
+      'Raw, real, and completely unscripted.',
     ],
     date: 'To be announced.',
     time: 'To be announced.',
@@ -56,11 +56,11 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
   {
     id: 'event-03',
     number: '03',
-    title: 'Event Three',
+    title: 'Sansad Unplugged — Open Debate',
     description: [
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit,',
-      'sed do eiusmod tempor incididunt ut labore et dolore',
-      'magna aliqua, ut enim ad minim veniam quis.',
+      'A high-energy open-floor debate with a surprise motion,',
+      'two fiery camps, and rapid crossfire.',
+      'Attack the argument, never the person.',
     ],
     date: 'To be announced.',
     time: 'To be announced.',
@@ -71,11 +71,11 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
   {
     id: 'event-04',
     number: '04',
-    title: 'Event Four',
+    title: 'Plot Twist — Story Writing',
     description: [
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit,',
-      'sed do eiusmod tempor incididunt ut labore et dolore',
-      'magna aliqua, ut enim ad minim veniam quis.',
+      'Everyone starts with the same opening line, then the genre',
+      'changes mid-way. A timed writing challenge where',
+      'your story can flip in a second.',
     ],
     date: 'To be announced.',
     time: 'To be announced.',
@@ -86,16 +86,31 @@ export const ELYSIUM_EVENTS: ElysiumEventItem[] = [
   {
     id: 'event-05',
     number: '05',
-    title: 'Event Five',
+    title: 'Murder Mystery',
     description: [
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit,',
-      'sed do eiusmod tempor incididunt ut labore et dolore',
-      'magna aliqua, ut enim ad minim veniam quis.',
+      'A live whodunit with suspects, clues, and interrogations.',
+      'Follow the trail, question everyone,',
+      'and solve the case before time runs out.',
     ],
     date: 'To be announced.',
     time: 'To be announced.',
     venue: 'To be announced.',
     rules: 'To be announced.',
     sealMotif: 'phoenix',
+  },
+  {
+    id: 'event-06',
+    number: '06',
+    title: 'Literary Cosplay & Character Parade',
+    description: [
+      'Walk the runway as your favourite character from books,',
+      'mythology, or graphic novels.',
+      'One iconic quote, one unforgettable entrance.',
+    ],
+    date: 'To be announced.',
+    time: 'To be announced.',
+    venue: 'To be announced.',
+    rules: 'To be announced.',
+    sealMotif: 'quill',
   },
 ];

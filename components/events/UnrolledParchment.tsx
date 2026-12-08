@@ -54,10 +54,10 @@ export default function UnrolledParchment({
         className="absolute inset-0 flex items-center justify-center px-[16%] pointer-events-none"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-[family-name:var(--font-manuscript)] text-[10px] sm:text-[11px] tracking-[0.2em] text-[#4a3117] shrink-0">
+          <span className="font-[family-name:var(--font-medieval)] text-[10.5px] sm:text-xs font-bold tracking-[0.14em] text-[#3b2612] shrink-0">
             {event.number}
           </span>
-          <span className="font-[family-name:var(--font-manuscript)] text-xs sm:text-sm tracking-[0.12em] uppercase text-[#1c1208] truncate">
+          <span className="font-[family-name:var(--font-medieval)] text-[11.5px] sm:text-[13.5px] font-bold tracking-[0.04em] text-[#120a04] truncate">
             {event.title}
           </span>
         </div>
@@ -74,7 +74,10 @@ export default function UnrolledParchment({
 
       {/* Vertically Scrollable Event Content Area padded inside ragged parchment edges */}
       <div
-        className={`relative z-20 h-full w-full px-[16%] sm:px-[16%] py-6 sm:py-8 overflow-y-auto overscroll-contain touch-pan-y ${
+        data-lenis-prevent
+        data-lenis-prevent-wheel
+        data-lenis-prevent-touch
+        className={`relative z-20 h-full w-full px-[16%] sm:px-[16%] py-6 sm:py-8 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar ${
           isOpen ? 'pointer-events-auto' : 'pointer-events-none'
         }`}
       >

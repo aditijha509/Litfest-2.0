@@ -1,8 +1,9 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import Image from 'next/image';
 import { Film } from 'lucide-react';
+import GlimmerLoader from '@/components/GlimmerLoader';
 
 /**
  * Editable Lorem Ipsum placeholder copy for "Who Are We?".
@@ -26,6 +27,8 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
   cardRef,
   textRef,
 }: WhoAreWeSectionProps) {
+  const [frameLoaded, setFrameLoaded] = useState(false);
+
   return (
     <section
       id="who-are-we"
@@ -60,6 +63,11 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
             </span>
           </div>
 
+          {/* Glimmer loader while ornate emerald frame loads */}
+          {!frameLoaded && (
+            <GlimmerLoader tone="emerald" showSparkle className="z-15 rounded-xl" />
+          )}
+
           {/* Supplied Ornate Emerald Frame (Transparent Outer PNG, 16:9) */}
           <Image
             src={WHO_VIDEO_FRAME_SRC}
@@ -68,7 +76,11 @@ const WhoAreWeSection = memo(function WhoAreWeSection({
             loading="lazy"
             decoding="async"
             sizes="(max-width: 640px) 94vw, 620px"
-            className="object-fill pointer-events-none relative z-20"
+            onLoad={() => setFrameLoaded(true)}
+            onError={() => setFrameLoaded(true)}
+            className={`object-fill pointer-events-none relative z-20 transition-opacity duration-300 ${
+              frameLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
           />
         </div>
 

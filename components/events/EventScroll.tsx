@@ -35,7 +35,7 @@ export default function EventScroll({
       disabled={disabled}
       onClick={(e) => onSelect(event, e.currentTarget)}
       aria-label={`Open ${event.title} scroll (Chronicle ${event.number})`}
-      className={`group relative w-[min(62vw,230px)] sm:w-[min(54vw,275px)] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-md transition-[opacity,transform] md:transition-[opacity,filter,transform] duration-500 ease-out [-webkit-tap-highlight-color:transparent] ${zigzagAlign} ${
+      className={`group relative w-[min(64vw,232px)] sm:w-[min(58vw,320px)] text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] rounded-md transition-[opacity,transform] md:transition-[opacity,filter,transform] duration-500 ease-out [-webkit-tap-highlight-color:transparent] ${zigzagAlign} ${
         isHiddenSlot ? 'invisible pointer-events-none' : 'visible'
       } ${
         isDimmed
@@ -64,18 +64,18 @@ export default function EventScroll({
 
         {/* Compact Rolled Parchment Strip using the exact parchment texture */}
         <div
-          className="relative w-full h-[40px] sm:h-[44px] px-[14%] flex items-center justify-center gap-2"
+          className="relative w-full h-[28px] sm:h-[40px] px-[12%] sm:px-[14%] flex items-center justify-center gap-1.5 sm:gap-2"
           style={{
             backgroundImage: "url('/assets/webp/scroll-parchment.webp')",
             backgroundSize: '100% 100%',
             backgroundRepeat: 'no-repeat',
           }}
         >
-          <div className="flex items-center justify-center gap-2 min-w-0">
-            <span className="font-[family-name:var(--font-manuscript)] text-[10px] sm:text-[11px] tracking-[0.2em] text-[#4a3117] shrink-0">
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 min-w-0">
+            <span className="font-[family-name:var(--font-medieval)] text-[9px] sm:text-xs font-bold tracking-[0.1em] sm:tracking-[0.14em] text-[#3b2612] shrink-0">
               {event.number}
             </span>
-            <span className="font-[family-name:var(--font-manuscript)] text-xs sm:text-sm tracking-[0.1em] uppercase text-[#1c1208] truncate">
+            <span className="font-[family-name:var(--font-medieval)] text-[9.5px] sm:text-[13px] font-bold tracking-[0.02em] sm:tracking-[0.04em] text-[#120a04] truncate">
               {event.title}
             </span>
           </div>

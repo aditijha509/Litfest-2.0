@@ -272,3 +272,97 @@ body.snitch-cursor-active * {
     transform: translateX(100%);
   }
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   Cinematic Hogwarts Mist & Restrained Golden Embers (Footer Transition)
+   ========================================================================== */
+@keyframes hogwartsMistA {
+  0% {
+    transform: translate3d(-4%, 0, 0) scale(1.02);
+    opacity: 0.76;
+  }
+  50% {
+    transform: translate3d(3.5%, 2.5%, 0) scale(1.06);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-2%, -1%, 0) scale(1.03);
+    opacity: 0.8;
+  }
+}
+
+@keyframes hogwartsMistB {
+  0% {
+    transform: translate3d(4%, -1.5%, 0) scale(1.04);
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate3d(-4%, 2%, 0) scale(1);
+    opacity: 0.86;
+  }
+  100% {
+    transform: translate3d(2.5%, 0.5%, 0) scale(1.03);
+    opacity: 0.72;
+  }
+}
+
+@keyframes hogwartsMistC {
+  0% {
+    transform: translate3d(-2%, 1%, 0) scale(1.01);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(4.5%, -2%, 0) scale(1.05);
+    opacity: 0.74;
+  }
+  100% {
+    transform: translate3d(-3%, 1.5%, 0) scale(1.02);
+    opacity: 0.6;
+  }
+}
+
+@keyframes mistGoldParticle {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.42;
+  }
+  75% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(14px, -26px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+.animate-hogwarts-mist-a {
+  animation: hogwartsMistA 23s ease-in-out infinite alternate;
+}
+
+.animate-hogwarts-mist-b {
+  animation: hogwartsMistB 31s ease-in-out infinite alternate;
+}
+
+.animate-hogwarts-mist-c {
+  animation: hogwartsMistC 37s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hogwarts-mist-a,
+  .animate-hogwarts-mist-b,
+  .animate-hogwarts-mist-c {
+    animation: none !important;
+  }
+}

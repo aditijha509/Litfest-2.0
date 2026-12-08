@@ -1,6 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { useState } from 'react';
+import GlimmerLoader from '@/components/GlimmerLoader';
 
 interface ScrollCloseControlProps {
   visible: boolean;
@@ -9,7 +10,7 @@ interface ScrollCloseControlProps {
 }
 
 /**
- * Accessible close control anchored cleanly to the opened scroll
+ * Accessible ornate medallion close control anchored cleanly to the opened scroll
  * so it remains reachable even when event details scroll vertically.
  */
 export default function ScrollCloseControl({
@@ -17,17 +18,30 @@ export default function ScrollCloseControl({
   disabled = false,
   onClose,
 }: ScrollCloseControlProps) {
+  const [loaded, setLoaded] = useState(false);
+
   return (
     <button
       type="button"
       onClick={onClose}
       disabled={disabled || !visible}
       aria-label="Close and roll back event scroll"
-      className={`inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-[#5f4325]/60 bg-[#231910]/90 text-[#efe0be] hover:bg-[#362617] hover:text-white hover:border-[#b5945b] active:scale-95 shadow-[0_4px_14px_rgba(0,0,0,0.65)] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] [-webkit-tap-highlight-color:transparent] ${
+      className={`relative inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden shadow-[0_4px_14px_rgba(0,0,0,0.72)] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ec4c0] [-webkit-tap-highlight-color:transparent] ${
         visible ? 'opacity-100 scale-100 pointer-events-auto' : 'opacity-0 scale-75 pointer-events-none'
       }`}
     >
-      <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" aria-hidden="true" />
+      {!loaded && <GlimmerLoader tone="gold" className="rounded-full" />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/assets/scroll-close-medallion.png"
+        alt=""
+        aria-hidden="true"
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+        className={`w-full h-full object-contain select-none pointer-events-none transition-opacity duration-200 ${
+          loaded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
     </button>
   );
 }
